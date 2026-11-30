@@ -36,12 +36,12 @@
     .dark .bevel-card {
       box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.5), 0 4px 14px -2px rgba(0, 0, 0, 0.35);
     }
-    .pin-marker {
+    .pin-dot {
       transform: translate(-50%, -50%);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .pin-marker:hover, .pin-marker.active-pin {
-      transform: translate(-50%, -50%) scale(1.18);
+    .pin-dot:hover {
+      transform: translate(-50%, -50%) scale(1.25);
       z-index: 30;
     }
   </style>
@@ -51,7 +51,6 @@
   <!-- Top Header -->
   <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b-2 border-slate-200 dark:border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand -->
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0 border-2 border-brand-700 shadow-sm">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -63,11 +62,10 @@
         </h1>
       </div>
 
-      <!-- Model Selector & Actions -->
       <div class="flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border-2 border-slate-200 dark:border-slate-700">
           <select id="modelSelect" class="bg-transparent text-sm font-bold text-slate-800 dark:text-white px-2 py-1 focus:outline-none cursor-pointer"></select>
-          <button id="addModelBtn" type="button" title="Add New Model" class="px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-xs font-bold text-brand-600 dark:text-brand-300 border border-slate-300 dark:border-slate-600 hover:bg-brand-50 dark:hover:bg-slate-600 transition">
+          <button id="addModelBtn" type="button" class="px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-xs font-bold text-brand-600 dark:text-brand-300 border border-slate-300 dark:border-slate-600 hover:bg-brand-50 dark:hover:bg-slate-600 transition">
             + Model
           </button>
         </div>
@@ -93,10 +91,9 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
-    <!-- Cell & Jig Navigation Card -->
+    <!-- Cell & Part Selector -->
     <section class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <!-- Cell Filter Tabs -->
         <div class="flex items-center gap-2 flex-wrap">
           <div id="cellTabs" class="flex items-center gap-2 flex-wrap"></div>
           <button id="manageCellsBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-600 transition">
@@ -104,375 +101,397 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button id="editJigBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700 transition">
-            Edit Selected Jig
-          </button>
-          <button id="addJigBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/40 dark:hover:bg-brand-900/70 text-brand-700 dark:text-brand-300 border-2 border-brand-200 dark:border-brand-800 transition">
-            + Add Jig
-          </button>
-        </div>
+        <button id="addPartBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition">
+          + Add Part
+        </button>
       </div>
 
-      <!-- Jig Selector Grid -->
-      <div id="jigGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"></div>
+      <!-- Part Cards Grid -->
+      <div id="partGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5"></div>
     </section>
 
-    <!-- Main Workspace: Visual Jig Mapper (Left) + Shim Adjustment Form (Right) -->
+    <!-- Hybrid Workspace: Overview Jig Photo (Left) + Picture Cards by Category (Right) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- Left: Visual Jig Photo & Interactive Pinning -->
-      <section class="lg:col-span-7 bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+      <!-- Left: Overview Jig Photo with Compact Circular Pins -->
+      <section class="lg:col-span-6 bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span id="activeCellBadge" class="px-2 py-0.5 text-xs font-bold rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">Cell A</span>
-              <h2 id="activeJigHeading" class="text-base font-bold text-slate-900 dark:text-white truncate">Jig #1</h2>
+              <h2 id="activePartHeading" class="text-base font-bold text-slate-900 dark:text-white truncate">PART-01</h2>
             </div>
-            <p id="activeJigSubheading" class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">Part Name</p>
+            <p id="activePartSubheading" class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">Part Name</p>
           </div>
 
           <div class="flex items-center gap-2">
             <input type="file" id="jigImageInput" accept="image/*" class="hidden" />
             <button id="uploadPhotoBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-700 transition">
-              Upload Photo
+              Upload Jig Photo
             </button>
             <button id="togglePinModeBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition">
-              + Add Pin Mode: OFF
+              + Pin: OFF
             </button>
           </div>
         </div>
 
-        <!-- Pin Mode Hint Banner -->
+        <!-- Pin Layer Filter -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="pinLayerTabs" class="inline-flex rounded-lg border-2 border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+            <button type="button" data-layer="ALL" class="px-2.5 py-1 rounded-md">All</button>
+            <button type="button" data-layer="LOC" class="px-2.5 py-1 rounded-md">LOC</button>
+            <button type="button" data-layer="Clamper" class="px-2.5 py-1 rounded-md">Clamper</button>
+            <button type="button" data-layer="Datum Pin" class="px-2.5 py-1 rounded-md">Datum Pin</button>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px] font-bold">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>L = LOC</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>C = Clamper</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>D = Datum</span>
+          </div>
+        </div>
+
+        <!-- Pin Mode Hint -->
         <div id="pinModeBanner" class="hidden px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 border-2 border-amber-300 dark:border-amber-700 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
-          <span>Tap anywhere on the jig photo below to place a new LOC, Clamper, or Datum Pin marker.</span>
+          <span>Tap on the jig photo to place a compact pin marker.</span>
           <button id="exitPinModeBtn" type="button" class="underline font-bold shrink-0">Done</button>
         </div>
 
-        <!-- Selected Pin Quick Action Bar (Log New or Edit Existing) -->
-        <div id="selectedPinBar" class="hidden px-3 py-2 rounded-lg bg-brand-50 dark:bg-brand-950/50 border-2 border-brand-200 dark:border-brand-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="font-semibold text-brand-900 dark:text-brand-200">
-            Selected: <span id="selectedPinBarName" class="font-extrabold">LOC-01</span>
-            <span id="selectedPinBarHistory" class="ml-1.5 opacity-80"></span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="editPinLastLogBtn" type="button" class="hidden px-2.5 py-1 rounded-md font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition">
-              Edit Last Log
-            </button>
-            <button id="clearSelectedPinBtn" type="button" class="px-2 py-1 rounded-md font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">
-              Clear
-            </button>
-          </div>
-        </div>
-
-        <!-- Interactive Image Canvas -->
-        <div id="imageStage" class="relative w-full min-h-[260px] sm:min-h-[340px] rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 overflow-hidden flex items-center justify-center select-none">
+        <!-- Image Stage -->
+        <div class="relative w-full min-h-[260px] sm:min-h-[340px] rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 overflow-hidden flex items-center justify-center select-none">
           <div id="noImagePlaceholder" class="text-center p-6">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mx-auto text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
             </svg>
-            <p class="text-sm font-bold text-slate-600 dark:text-slate-300">No Jig Photo Uploaded</p>
-            <p class="text-xs text-slate-400 mt-1">Click "Upload Photo" to add this jig's image and mark LOC, Clamper &amp; Datum Pin points.</p>
+            <p class="text-sm font-bold text-slate-600 dark:text-slate-300">No Jig Overview Photo</p>
+            <p class="text-xs text-slate-400 mt-1">Upload the full jig photo to place compact pins, or add Picture Cards on the right.</p>
           </div>
           <div id="imageWrapper" class="hidden relative w-full">
-            <img id="jigPhotoImg" src="" alt="Jig Visual" class="w-full h-auto block rounded-lg" />
+            <img id="jigPhotoImg" src="" alt="Jig Overview" class="w-full h-auto block rounded-lg" />
             <div id="pinsLayer" class="absolute inset-0"></div>
           </div>
         </div>
-
-        <!-- Legend & Pin Chips -->
-        <div class="space-y-2 pt-1">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">Marked Points on This Jig</span>
-            <div class="flex items-center gap-3 font-semibold">
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>LOC</span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Clamper</span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Datum Pin</span>
-            </div>
-          </div>
-          <div id="pinChipsContainer" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
-        </div>
       </section>
 
-      <!-- Right: Log Shim Adjustment Form -->
-      <section class="lg:col-span-5">
-        <div id="formCard" class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-5 transition-colors">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
-            <div>
-              <h2 id="formTitle" class="text-base font-bold text-slate-900 dark:text-white">Log Shim Adjustment</h2>
-              <p id="formSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Tap a pin on the photo or type a point manually</p>
-            </div>
-            <span id="editBadge" class="hidden px-2.5 py-1 text-xs font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-              EDITING
-            </span>
-          </div>
-
-          <form id="adjustmentForm" class="space-y-3.5">
-            <input type="hidden" id="editLogId" value="" />
-
-            <!-- Date & Time -->
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="dateTime" class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Date &amp; Time *</label>
-                <button type="button" id="setNowBtn" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Set to Now</button>
-              </div>
-              <input type="datetime-local" id="dateTime" required class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition" />
-            </div>
-
-            <!-- Point Name & Type -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="pointName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Point / LOC ID *</label>
-                <input type="text" id="pointName" placeholder="e.g. LOC-01" required class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
-              </div>
-              <div>
-                <label for="pointType" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Component Type *</label>
-                <select id="pointType" required class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition">
-                  <option value="LOC">LOC (Locator)</option>
-                  <option value="Clamper">Clamper</option>
-                  <option value="Datum Pin">Datum Pin</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Nominal / Before / After / Diff -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div>
-                <label for="nominalValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Nominal (mm)</label>
-                <input type="number" step="0.01" id="nominalValue" value="3.00" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:border-brand-500 transition" />
-              </div>
-              <div>
-                <label for="beforeValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Before (mm) *</label>
-                <input type="number" step="0.01" id="beforeValue" placeholder="3.0" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition" />
-              </div>
-              <div>
-                <label for="afterValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">After (mm) *</label>
-                <input type="number" step="0.01" id="afterValue" placeholder="3.5" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Diff (mm)</label>
-                <div id="liveDiffDisplay" class="w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 dark:text-slate-400 text-center">
-                  0.00
-                </div>
-              </div>
-            </div>
-
-            <!-- Axis / Direction & Reason -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label for="axisDir" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Axis / Dir</label>
-                <select id="axisDir" class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition">
-                  <option value="-">-</option>
-                  <option value="X-Axis">X-Axis</option>
-                  <option value="Y-Axis">Y-Axis</option>
-                  <option value="Z-Axis">Z-Axis</option>
-                  <option value="In / Out">In / Out</option>
-                  <option value="Up / Down">Up / Down</option>
-                </select>
-              </div>
-              <div class="sm:col-span-2">
-                <label for="reasonSelect" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Reason *</label>
-                <select id="reasonSelect" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition">
-                  <option value="Dimensional Drift">Dimensional Drift</option>
-                  <option value="Quality Defect">Quality Defect</option>
-                  <option value="Wear &amp; Tear">Wear &amp; Tear</option>
-                  <option value="Preventive Maintenance (PM)">Preventive Maintenance (PM)</option>
-                  <option value="Trial / Model Setup">Trial / Model Setup</option>
-                  <option value="Other">Other (Specify)</option>
-                </select>
-              </div>
-            </div>
-
-            <input type="text" id="customReason" placeholder="Specify adjustment reason..." class="hidden w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
-
-            <!-- Log Photo Upload (Optional) -->
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Log Photo (Optional)</label>
-              <div class="flex items-center gap-3">
-                <input type="file" id="logPhotoInput" accept="image/*" class="hidden" />
-                <button type="button" id="uploadLogPhotoBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-700 transition">
-                  Upload Log Photo
-                </button>
-                <div id="logPhotoPreviewWrap" class="hidden flex items-center gap-2">
-                  <img id="logPhotoPreviewImg" src="" alt="Log Photo" class="w-10 h-10 object-cover rounded-md border-2 border-slate-300 dark:border-slate-600" />
-                  <button type="button" id="removeLogPhotoBtn" class="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline">Remove</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Operator Name -->
-            <div>
-              <label for="operatorName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Operator / Engineer Name *</label>
-              <input type="text" id="operatorName" placeholder="Enter name or ID" required list="operatorSuggestions" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
-              <datalist id="operatorSuggestions"></datalist>
-            </div>
-
-            <!-- Submit Buttons -->
-            <div class="pt-1 flex items-center gap-2">
-              <button type="submit" id="submitBtn" class="flex-1 py-2.5 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 active:bg-brand-900 text-white font-semibold text-sm border-2 border-brand-700 shadow-sm transition">
-                Save Shim Log
-              </button>
-              <button type="button" id="cancelEditBtn" class="hidden py-2.5 px-4 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm border-2 border-slate-300 dark:border-slate-700 transition">
-                Cancel
-              </button>
-            </div>
-          </form>
+      <!-- Right: Picture Cards by Category (LOC / Clamper / Datum Pin) -->
+      <section class="lg:col-span-6 bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div id="cardCategoryTabs" class="flex items-center gap-1.5 flex-wrap"></div>
+          <button id="addCardBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition">
+            + Add Card
+          </button>
         </div>
+
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Tap any Picture Card (or pin on the jig photo) to log shim, view history, or edit point.
+        </p>
+
+        <!-- Picture Cards Grid -->
+        <div id="pictureCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[430px] overflow-y-auto pr-1"></div>
       </section>
     </div>
 
     <!-- History Table -->
-    <section>
-      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div class="p-4 border-b-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Shim Adjustment History</h2>
-            <div class="inline-flex rounded-lg border-2 border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-bold">
-              <button id="filterAllJigsBtn" type="button" class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">All Jigs</button>
-              <button id="filterThisJigBtn" type="button" class="px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400">This Jig Only</button>
-            </div>
-          </div>
-
-          <div class="relative w-full sm:w-64">
-            <input type="text" id="searchInput" placeholder="Search part, LOC, operator..." class="w-full pl-9 pr-3 py-1.5 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-            </svg>
+    <section class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div class="p-4 border-b-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Shim Adjustment History</h2>
+          <div class="inline-flex rounded-lg border-2 border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+            <button id="filterAllPartsBtn" type="button" class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">All Parts</button>
+            <button id="filterThisPartBtn" type="button" class="px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400">This Part Only</button>
           </div>
         </div>
 
-        <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
-          <table class="w-full text-left border-collapse">
-            <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b-2 border-slate-200 dark:border-slate-700">
-              <tr>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Date &amp; Time</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Cell &amp; Jig</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Point / Type</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Nominal</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Before &rarr; After</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Diff (mm)</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Reason</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Photo</th>
-                <th class="py-3 px-4 font-bold whitespace-nowrap">Operator</th>
-                <th class="py-3 px-4 font-bold text-right whitespace-nowrap">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="logTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm"></tbody>
-          </table>
+        <div class="relative w-full sm:w-64">
+          <input type="text" id="searchInput" placeholder="Search part, LOC, operator..." class="w-full pl-9 pr-3 py-1.5 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
         </div>
+      </div>
 
-        <div id="emptyState" class="hidden py-10 px-4 text-center">
-          <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">No shim adjustments recorded yet</p>
-          <p class="text-xs text-slate-400 mt-1">Select a jig, tap a pin (or enter a point), and save your first log.</p>
-        </div>
+      <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b-2 border-slate-200 dark:border-slate-700">
+            <tr>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Date &amp; Time</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Cell &amp; Part</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Point / Type</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Nominal</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Before &rarr; After</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Diff (mm)</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Reason</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Operator</th>
+              <th class="py-3 px-4 font-bold text-right whitespace-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm"></tbody>
+        </table>
+      </div>
+
+      <div id="emptyState" class="hidden py-10 px-4 text-center">
+        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">No shim adjustments recorded yet</p>
+        <p class="text-xs text-slate-400 mt-1">Add a Picture Card or Pin, then tap it to log your first adjustment.</p>
       </div>
     </section>
   </main>
 
-  <!-- Modal: Manage Cells (Add / Rename / Delete) -->
-  <div id="cellModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-    <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">Manage Cells</h3>
-        <button id="closeCellModalBtn" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold leading-none">&times;</button>
-      </div>
+  <!-- Modal: Point Action (Log Shim / Point History / Edit Point) -->
+  <div id="pointActionModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-lg w-full p-5 space-y-4">
+        <!-- Modal Header -->
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="paCodeBadge" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0">L1</span>
+            <div class="min-w-0">
+              <h3 id="paTitle" class="text-base font-extrabold text-slate-900 dark:text-white truncate">LOC-01</h3>
+              <p id="paSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">LOC • PART-01</p>
+            </div>
+          </div>
+          <button id="closePointActionBtn" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-2xl font-bold leading-none">&times;</button>
+        </div>
 
-      <!-- Add New Cell -->
-      <div class="flex items-center gap-2">
-        <input type="text" id="newCellNameInput" placeholder="New cell name (e.g. Cell D)" class="flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
-        <button id="addNewCellBtn" type="button" class="px-3.5 py-2 rounded-lg text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 shrink-0">
-          + Add
-        </button>
-      </div>
+        <!-- Modal Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border-2 border-slate-200 dark:border-slate-700 text-xs font-bold">
+          <button type="button" id="paTabLogBtn" class="py-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">Log Shim</button>
+          <button type="button" id="paTabHistoryBtn" class="py-1.5 rounded-md text-slate-500 dark:text-slate-400">History</button>
+          <button type="button" id="paTabEditBtn" class="py-1.5 rounded-md text-slate-500 dark:text-slate-400">Edit Card</button>
+        </div>
 
-      <!-- Existing Cells List -->
-      <div id="cellManagerList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        <!-- TAB 1: Log Shim Form -->
+        <form id="shimLogForm" class="space-y-3.5">
+          <input type="hidden" id="editLogId" value="" />
 
-      <div class="flex justify-end pt-1">
-        <button id="doneCellModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">
-          Done
-        </button>
+          <div id="editingLogBanner" class="hidden px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center justify-between">
+            <span>Editing Existing Log</span>
+            <button type="button" id="cancelEditLogBtn" class="underline">Cancel Edit</button>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="dateTime" class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Date &amp; Time *</label>
+              <button type="button" id="setNowBtn" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Set to Now</button>
+            </div>
+            <input type="datetime-local" id="dateTime" required class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label for="nominalValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Nominal (mm)</label>
+              <input type="number" step="0.01" id="nominalValue" value="3.00" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="beforeValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Before (mm) *</label>
+              <input type="number" step="0.01" id="beforeValue" placeholder="3.0" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="afterValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">After (mm) *</label>
+              <input type="number" step="0.01" id="afterValue" placeholder="3.5" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Diff (mm)</label>
+              <div id="liveDiffDisplay" class="w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 text-center">0.00</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="axisDir" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Axis / Dir</label>
+              <select id="axisDir" class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
+                <option value="-">-</option>
+                <option value="X-Axis">X-Axis</option>
+                <option value="Y-Axis">Y-Axis</option>
+                <option value="Z-Axis">Z-Axis</option>
+                <option value="In / Out">In / Out</option>
+                <option value="Up / Down">Up / Down</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="reasonSelect" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Reason *</label>
+              <select id="reasonSelect" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
+                <option value="Dimensional Drift">Dimensional Drift</option>
+                <option value="Quality Defect">Quality Defect</option>
+                <option value="Wear &amp; Tear">Wear &amp; Tear</option>
+                <option value="Preventive Maintenance (PM)">Preventive Maintenance (PM)</option>
+                <option value="Trial / Model Setup">Trial / Model Setup</option>
+                <option value="Other">Other (Specify)</option>
+              </select>
+            </div>
+          </div>
+
+          <input type="text" id="customReason" placeholder="Specify adjustment reason..." class="hidden w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+
+          <div>
+            <label for="operatorName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Operator / Engineer Name *</label>
+            <input type="text" id="operatorName" placeholder="Enter name or ID" required list="operatorSuggestions" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+            <datalist id="operatorSuggestions"></datalist>
+          </div>
+
+          <button type="submit" id="saveShimBtn" class="w-full py-2.5 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm border-2 border-brand-700 shadow-sm transition">
+            Save Shim Log
+          </button>
+        </form>
+
+        <!-- TAB 2: Point History -->
+        <div id="paHistoryPanel" class="hidden space-y-2.5">
+          <div id="paHistoryList" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 3: Edit Point / Card -->
+        <div id="paEditPanel" class="hidden space-y-3.5">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label for="editPointLabel" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Point Name *</label>
+              <input type="text" id="editPointLabel" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="editPointCode" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Pin Code</label>
+              <input type="text" id="editPointCode" maxlength="4" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-center focus:outline-none focus:border-brand-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="editPointType" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Category *</label>
+            <select id="editPointType" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
+              <option value="LOC">LOC</option>
+              <option value="Clamper">Clamper</option>
+              <option value="Datum Pin">Datum Pin</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Card Close-Up Photo</label>
+            <input type="file" id="editPointPhotoInput" accept="image/*" class="hidden" />
+            <div class="flex items-center gap-3">
+              <img id="editPointPhotoPreview" src="" alt="Point" class="hidden w-16 h-16 object-cover rounded-lg border-2 border-slate-300 dark:border-slate-600" />
+              <div class="flex items-center gap-2">
+                <button type="button" id="uploadEditPointPhotoBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-700">Upload / Change Photo</button>
+                <button type="button" id="removeEditPointPhotoBtn" class="hidden text-xs font-bold text-rose-600 hover:underline">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" id="deletePointBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-2 border-rose-200 dark:border-rose-800">
+              Delete Point
+            </button>
+            <button type="button" id="savePointChangesBtn" class="px-4 py-2 rounded-lg text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">
+              Save Changes
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Add Pin on Image -->
-  <div id="pinModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-    <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-4">
-      <h3 class="text-base font-bold text-slate-900 dark:text-white">Add Jig Point Marker</h3>
-      <div class="space-y-3">
-        <div>
-          <label for="newPinLabel" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Point ID / Name *</label>
-          <input type="text" id="newPinLabel" placeholder="e.g. LOC-01, CLM-02, DP-01" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+  <!-- Modal: Add New Point / Picture Card -->
+  <div id="addPointModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-4">
+        <h3 id="addPointModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Add Point Card</h3>
+        <div class="space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label for="newPointLabel" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Point Name *</label>
+              <input type="text" id="newPointLabel" placeholder="e.g. LOC-01" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="newPointCode" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Code *</label>
+              <input type="text" id="newPointCode" maxlength="4" placeholder="L1" class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-center focus:outline-none focus:border-brand-500" />
+            </div>
+          </div>
+          <div>
+            <label for="newPointType" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Category *</label>
+            <select id="newPointType" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
+              <option value="LOC">LOC</option>
+              <option value="Clamper">Clamper</option>
+              <option value="Datum Pin">Datum Pin</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Close-Up Photo (Optional)</label>
+            <input type="file" id="newPointPhotoInput" accept="image/*" class="hidden" />
+            <div class="flex items-center gap-3">
+              <img id="newPointPhotoPreview" src="" alt="" class="hidden w-12 h-12 object-cover rounded-lg border-2 border-slate-300 dark:border-slate-600" />
+              <button type="button" id="uploadNewPointPhotoBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-700">Upload Photo</button>
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="newPinType" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Type *</label>
-          <select id="newPinType" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
-            <option value="LOC">LOC (Locator)</option>
-            <option value="Clamper">Clamper</option>
-            <option value="Datum Pin">Datum Pin</option>
-          </select>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelAddPointBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Cancel</button>
+          <button id="saveAddPointBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Save Point</button>
         </div>
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button id="cancelPinModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Cancel</button>
-        <button id="savePinModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Save Pin</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Edit / Add Jig -->
-  <div id="jigModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-    <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-4">
-      <h3 id="jigModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Edit Jig Details</h3>
-      <div class="space-y-3">
-        <div>
-          <label for="modalJigPartNo" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Jig Part No. *</label>
-          <input type="text" id="modalJigPartNo" placeholder="e.g. 61203-BZ120" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+  <!-- Modal: Manage Cells -->
+  <div id="cellModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-md w-full p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Manage Cells</h3>
+          <button id="closeCellModalBtn" type="button" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
         </div>
-        <div>
-          <label for="modalJigPartName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Part Name *</label>
-          <input type="text" id="modalJigPartName" placeholder="e.g. Rear Pillar RH" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+        <div class="flex items-center gap-2">
+          <input type="text" id="newCellNameInput" placeholder="New cell name (e.g. Cell D)" class="flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+          <button id="addNewCellBtn" type="button" class="px-3.5 py-2 rounded-lg text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 shrink-0">+ Add</button>
         </div>
-        <div>
-          <label for="modalJigCell" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Cell / Line *</label>
-          <select id="modalJigCell" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"></select>
+        <div id="cellManagerList" class="space-y-2"></div>
+        <div class="flex justify-end pt-1">
+          <button id="doneCellModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Done</button>
         </div>
       </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button id="cancelJigModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Cancel</button>
-        <button id="saveJigModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Save</button>
+    </div>
+  </div>
+
+  <!-- Modal: Edit / Add Part -->
+  <div id="partModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-4">
+        <h3 id="partModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Edit Part</h3>
+        <div class="space-y-3">
+          <div>
+            <label for="modalPartNo" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Part No. *</label>
+            <input type="text" id="modalPartNo" placeholder="e.g. 61203-BZ120" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label for="modalPartName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Part Name *</label>
+            <input type="text" id="modalPartName" placeholder="e.g. Rear Pillar RH" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label for="modalPartCell" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Cell *</label>
+            <select id="modalPartCell" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"></select>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelPartModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Cancel</button>
+          <button id="savePartModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Save</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Modal: Add Model -->
-  <div id="modelModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-    <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-4">
-      <h3 class="text-base font-bold text-slate-900 dark:text-white">Add New Model</h3>
-      <div>
-        <label for="newModelName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Model Name *</label>
-        <input type="text" id="newModelName" placeholder="e.g. Model P01A" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
-        <p class="text-xs text-slate-400 mt-1.5">Starts with 8 default jigs across Cell A (2), Cell B (2), and Cell C (4).</p>
+  <div id="modelModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-4">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Add New Model</h3>
+        <div>
+          <label for="newModelName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Model Name *</label>
+          <input type="text" id="newModelName" placeholder="e.g. Model P01A" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+          <p class="text-xs text-slate-400 mt-1.5">Starts with 3 cells: Cell A (2 parts), Cell B (2 parts), Cell C (4 parts).</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelModelModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Cancel</button>
+          <button id="saveModelModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Create Model</button>
+        </div>
       </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button id="cancelModelModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Cancel</button>
-        <button id="saveModelModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Create Model</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Photo Lightbox -->
-  <div id="photoLightbox" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div class="relative max-w-2xl w-full bg-white dark:bg-slate-900 rounded-xl p-3 border-2 border-slate-700">
-      <button id="closeLightboxBtn" type="button" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-rose-600 text-white font-bold shadow-lg flex items-center justify-center">&times;</button>
-      <img id="lightboxImg" src="" alt="Log Photo Full View" class="w-full max-h-[80vh] object-contain rounded-lg" />
     </div>
   </div>
 
   <!-- Modal: Confirm Delete -->
-  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+  <div id="deleteModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
     <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5">
       <h3 class="text-base font-bold text-slate-900 dark:text-white">Confirm Deletion</h3>
       <p id="deleteModalMessage" class="mt-2 text-sm text-slate-600 dark:text-slate-300">Are you sure you want to delete this item?</p>
@@ -484,23 +503,23 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold shadow-lg border border-slate-700 dark:border-slate-300"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-[70] hidden px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold shadow-lg border border-slate-700 dark:border-slate-300"></div>
 
   <script>
     (function () {
-      const STORAGE_KEY = 'jig_shim_tracker_v2';
-      const THEME_KEY = 'jig_shim_tracker_theme';
+      const STORAGE_KEY = 'jig_adj_record_v3';
+      const THEME_KEY = 'jig_adj_record_theme';
 
-      function createDefaultJigs() {
+      function createDefaultParts() {
         return [
-          { id: 'j1', cell: 'Cell A', partNo: 'PART-01', partName: 'Jig 1 (Cell A)', image: '', pins: [] },
-          { id: 'j2', cell: 'Cell A', partNo: 'PART-02', partName: 'Jig 2 (Cell A)', image: '', pins: [] },
-          { id: 'j3', cell: 'Cell B', partNo: 'PART-03', partName: 'Jig 3 (Cell B)', image: '', pins: [] },
-          { id: 'j4', cell: 'Cell B', partNo: 'PART-04', partName: 'Jig 4 (Cell B)', image: '', pins: [] },
-          { id: 'j5', cell: 'Cell C', partNo: 'PART-05', partName: 'Jig 5 (Cell C)', image: '', pins: [] },
-          { id: 'j6', cell: 'Cell C', partNo: 'PART-06', partName: 'Jig 6 (Cell C)', image: '', pins: [] },
-          { id: 'j7', cell: 'Cell C', partNo: 'PART-07', partName: 'Jig 7 (Cell C)', image: '', pins: [] },
-          { id: 'j8', cell: 'Cell C', partNo: 'PART-08', partName: 'Jig 8 (Cell C)', image: '', pins: [] }
+          { id: 'p1', cell: 'Cell A', partNo: 'PART-01', partName: 'Part 1', image: '', points: [] },
+          { id: 'p2', cell: 'Cell A', partNo: 'PART-02', partName: 'Part 2', image: '', points: [] },
+          { id: 'p3', cell: 'Cell B', partNo: 'PART-03', partName: 'Part 3', image: '', points: [] },
+          { id: 'p4', cell: 'Cell B', partNo: 'PART-04', partName: 'Part 4', image: '', points: [] },
+          { id: 'p5', cell: 'Cell C', partNo: 'PART-05', partName: 'Part 5', image: '', points: [] },
+          { id: 'p6', cell: 'Cell C', partNo: 'PART-06', partName: 'Part 6', image: '', points: [] },
+          { id: 'p7', cell: 'Cell C', partNo: 'PART-07', partName: 'Part 7', image: '', points: [] },
+          { id: 'p8', cell: 'Cell C', partNo: 'PART-08', partName: 'Part 8', image: '', points: [] }
         ];
       }
 
@@ -511,78 +530,55 @@
             id: 'm_default',
             name: 'Model D01D',
             cells: ['Cell A', 'Cell B', 'Cell C'],
-            jigs: createDefaultJigs()
+            parts: createDefaultParts()
           }
         ],
         logs: []
       };
 
       let activeCellFilter = 'ALL';
-      let activeJigId = 'j1';
-      let selectedPinId = null;
+      let activePartId = 'p1';
+      let activePinLayer = 'ALL';
+      let activeCardCategory = 'LOC';
       let isPinMode = false;
       let pendingPinCoords = null;
-      let currentLogPhoto = '';
+      let newPointPhotoData = '';
+      let editPointPhotoData = '';
+      let activeModalPointId = null;
       let historyFilterMode = 'ALL';
-      let jigModalMode = 'edit';
+      let partModalMode = 'edit';
+      let editingPartId = null;
       let pendingDeleteAction = null;
       let toastTimer = null;
 
-      // DOM refs
+      // DOM Refs
       const modelSelect = document.getElementById('modelSelect');
       const addModelBtn = document.getElementById('addModelBtn');
       const cellTabs = document.getElementById('cellTabs');
       const manageCellsBtn = document.getElementById('manageCellsBtn');
-      const jigGrid = document.getElementById('jigGrid');
-      const editJigBtn = document.getElementById('editJigBtn');
-      const addJigBtn = document.getElementById('addJigBtn');
+      const addPartBtn = document.getElementById('addPartBtn');
+      const partGrid = document.getElementById('partGrid');
 
       const activeCellBadge = document.getElementById('activeCellBadge');
-      const activeJigHeading = document.getElementById('activeJigHeading');
-      const activeJigSubheading = document.getElementById('activeJigSubheading');
+      const activePartHeading = document.getElementById('activePartHeading');
+      const activePartSubheading = document.getElementById('activePartSubheading');
       const uploadPhotoBtn = document.getElementById('uploadPhotoBtn');
       const jigImageInput = document.getElementById('jigImageInput');
       const togglePinModeBtn = document.getElementById('togglePinModeBtn');
+      const pinLayerTabs = document.getElementById('pinLayerTabs');
       const pinModeBanner = document.getElementById('pinModeBanner');
       const exitPinModeBtn = document.getElementById('exitPinModeBtn');
-      const selectedPinBar = document.getElementById('selectedPinBar');
-      const selectedPinBarName = document.getElementById('selectedPinBarName');
-      const selectedPinBarHistory = document.getElementById('selectedPinBarHistory');
-      const editPinLastLogBtn = document.getElementById('editPinLastLogBtn');
-      const clearSelectedPinBtn = document.getElementById('clearSelectedPinBtn');
       const noImagePlaceholder = document.getElementById('noImagePlaceholder');
       const imageWrapper = document.getElementById('imageWrapper');
       const jigPhotoImg = document.getElementById('jigPhotoImg');
       const pinsLayer = document.getElementById('pinsLayer');
-      const pinChipsContainer = document.getElementById('pinChipsContainer');
 
-      const form = document.getElementById('adjustmentForm');
-      const formCard = document.getElementById('formCard');
-      const formTitle = document.getElementById('formTitle');
-      const editBadge = document.getElementById('editBadge');
-      const editLogIdInput = document.getElementById('editLogId');
-      const dateTimeInput = document.getElementById('dateTime');
-      const setNowBtn = document.getElementById('setNowBtn');
-      const pointNameInput = document.getElementById('pointName');
-      const pointTypeSelect = document.getElementById('pointType');
-      const nominalValueInput = document.getElementById('nominalValue');
-      const beforeValueInput = document.getElementById('beforeValue');
-      const afterValueInput = document.getElementById('afterValue');
-      const liveDiffDisplay = document.getElementById('liveDiffDisplay');
-      const axisDirSelect = document.getElementById('axisDir');
-      const reasonSelect = document.getElementById('reasonSelect');
-      const customReasonInput = document.getElementById('customReason');
-      const logPhotoInput = document.getElementById('logPhotoInput');
-      const uploadLogPhotoBtn = document.getElementById('uploadLogPhotoBtn');
-      const logPhotoPreviewWrap = document.getElementById('logPhotoPreviewWrap');
-      const logPhotoPreviewImg = document.getElementById('logPhotoPreviewImg');
-      const removeLogPhotoBtn = document.getElementById('removeLogPhotoBtn');
-      const operatorNameInput = document.getElementById('operatorName');
-      const submitBtn = document.getElementById('submitBtn');
-      const cancelEditBtn = document.getElementById('cancelEditBtn');
+      const cardCategoryTabs = document.getElementById('cardCategoryTabs');
+      const addCardBtn = document.getElementById('addCardBtn');
+      const pictureCardsGrid = document.getElementById('pictureCardsGrid');
 
-      const filterAllJigsBtn = document.getElementById('filterAllJigsBtn');
-      const filterThisJigBtn = document.getElementById('filterThisJigBtn');
+      const filterAllPartsBtn = document.getElementById('filterAllPartsBtn');
+      const filterThisPartBtn = document.getElementById('filterThisPartBtn');
       const searchInput = document.getElementById('searchInput');
       const logTableBody = document.getElementById('logTableBody');
       const emptyState = document.getElementById('emptyState');
@@ -593,7 +589,58 @@
       const moonIcon = document.getElementById('moonIcon');
       const toastEl = document.getElementById('toast');
 
-      // Modals
+      // Point Action Modal Refs
+      const pointActionModal = document.getElementById('pointActionModal');
+      const closePointActionBtn = document.getElementById('closePointActionBtn');
+      const paCodeBadge = document.getElementById('paCodeBadge');
+      const paTitle = document.getElementById('paTitle');
+      const paSubtitle = document.getElementById('paSubtitle');
+      const paTabLogBtn = document.getElementById('paTabLogBtn');
+      const paTabHistoryBtn = document.getElementById('paTabHistoryBtn');
+      const paTabEditBtn = document.getElementById('paTabEditBtn');
+      const shimLogForm = document.getElementById('shimLogForm');
+      const paHistoryPanel = document.getElementById('paHistoryPanel');
+      const paHistoryList = document.getElementById('paHistoryList');
+      const paEditPanel = document.getElementById('paEditPanel');
+
+      const editLogIdInput = document.getElementById('editLogId');
+      const editingLogBanner = document.getElementById('editingLogBanner');
+      const cancelEditLogBtn = document.getElementById('cancelEditLogBtn');
+      const dateTimeInput = document.getElementById('dateTime');
+      const setNowBtn = document.getElementById('setNowBtn');
+      const nominalValueInput = document.getElementById('nominalValue');
+      const beforeValueInput = document.getElementById('beforeValue');
+      const afterValueInput = document.getElementById('afterValue');
+      const liveDiffDisplay = document.getElementById('liveDiffDisplay');
+      const axisDirSelect = document.getElementById('axisDir');
+      const reasonSelect = document.getElementById('reasonSelect');
+      const customReasonInput = document.getElementById('customReason');
+      const operatorNameInput = document.getElementById('operatorName');
+      const saveShimBtn = document.getElementById('saveShimBtn');
+
+      const editPointLabel = document.getElementById('editPointLabel');
+      const editPointCode = document.getElementById('editPointCode');
+      const editPointType = document.getElementById('editPointType');
+      const editPointPhotoInput = document.getElementById('editPointPhotoInput');
+      const editPointPhotoPreview = document.getElementById('editPointPhotoPreview');
+      const uploadEditPointPhotoBtn = document.getElementById('uploadEditPointPhotoBtn');
+      const removeEditPointPhotoBtn = document.getElementById('removeEditPointPhotoBtn');
+      const deletePointBtn = document.getElementById('deletePointBtn');
+      const savePointChangesBtn = document.getElementById('savePointChangesBtn');
+
+      // Add Point Modal Refs
+      const addPointModal = document.getElementById('addPointModal');
+      const addPointModalTitle = document.getElementById('addPointModalTitle');
+      const newPointLabel = document.getElementById('newPointLabel');
+      const newPointCode = document.getElementById('newPointCode');
+      const newPointType = document.getElementById('newPointType');
+      const newPointPhotoInput = document.getElementById('newPointPhotoInput');
+      const newPointPhotoPreview = document.getElementById('newPointPhotoPreview');
+      const uploadNewPointPhotoBtn = document.getElementById('uploadNewPointPhotoBtn');
+      const cancelAddPointBtn = document.getElementById('cancelAddPointBtn');
+      const saveAddPointBtn = document.getElementById('saveAddPointBtn');
+
+      // Cell / Part / Model / Delete Modal Refs
       const cellModal = document.getElementById('cellModal');
       const closeCellModalBtn = document.getElementById('closeCellModalBtn');
       const doneCellModalBtn = document.getElementById('doneCellModalBtn');
@@ -601,28 +648,18 @@
       const addNewCellBtn = document.getElementById('addNewCellBtn');
       const cellManagerList = document.getElementById('cellManagerList');
 
-      const pinModal = document.getElementById('pinModal');
-      const newPinLabel = document.getElementById('newPinLabel');
-      const newPinType = document.getElementById('newPinType');
-      const cancelPinModalBtn = document.getElementById('cancelPinModalBtn');
-      const savePinModalBtn = document.getElementById('savePinModalBtn');
-
-      const jigModal = document.getElementById('jigModal');
-      const jigModalTitle = document.getElementById('jigModalTitle');
-      const modalJigPartNo = document.getElementById('modalJigPartNo');
-      const modalJigPartName = document.getElementById('modalJigPartName');
-      const modalJigCell = document.getElementById('modalJigCell');
-      const cancelJigModalBtn = document.getElementById('cancelJigModalBtn');
-      const saveJigModalBtn = document.getElementById('saveJigModalBtn');
+      const partModal = document.getElementById('partModal');
+      const partModalTitle = document.getElementById('partModalTitle');
+      const modalPartNo = document.getElementById('modalPartNo');
+      const modalPartName = document.getElementById('modalPartName');
+      const modalPartCell = document.getElementById('modalPartCell');
+      const cancelPartModalBtn = document.getElementById('cancelPartModalBtn');
+      const savePartModalBtn = document.getElementById('savePartModalBtn');
 
       const modelModal = document.getElementById('modelModal');
       const newModelName = document.getElementById('newModelName');
       const cancelModelModalBtn = document.getElementById('cancelModelModalBtn');
       const saveModelModalBtn = document.getElementById('saveModelModalBtn');
-
-      const photoLightbox = document.getElementById('photoLightbox');
-      const lightboxImg = document.getElementById('lightboxImg');
-      const closeLightboxBtn = document.getElementById('closeLightboxBtn');
 
       const deleteModal = document.getElementById('deleteModal');
       const deleteModalMessage = document.getElementById('deleteModalMessage');
@@ -632,25 +669,19 @@
       // Helpers
       function getActiveModel() {
         const m = state.models.find(x => x.id === state.activeModelId) || state.models[0];
-        if (!Array.isArray(m.cells) || m.cells.length === 0) {
-          m.cells = [...new Set(m.jigs.map(j => j.cell))];
-          if (m.cells.length === 0) m.cells = ['Cell A'];
-        }
+        if (!Array.isArray(m.cells) || m.cells.length === 0) m.cells = ['Cell A', 'Cell B', 'Cell C'];
         return m;
       }
 
-      function getActiveJig() {
+      function getActivePart() {
         const model = getActiveModel();
-        return model.jigs.find(j => j.id === activeJigId) || model.jigs[0];
+        return model.parts.find(p => p.id === activePartId) || model.parts[0];
       }
 
       function escapeHtml(str) {
         return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       }
 
       function getLocalDateTimeString(date = new Date()) {
@@ -671,36 +702,50 @@
         toastEl.textContent = msg;
         toastEl.classList.remove('hidden');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2500);
       }
 
-      function compressImageFile(file, maxDim, quality, callback) {
+      function compressImageFile(file, maxDim, quality, cb) {
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            let w = img.width;
-            let h = img.height;
+            let w = img.width, h = img.height;
             if (w > maxDim || h > maxDim) {
               if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
               else { w = Math.round((w * maxDim) / h); h = maxDim; }
             }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            callback(canvas.toDataURL('image/jpeg', quality));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            cb(c.toDataURL('image/jpeg', quality));
           };
           img.src = ev.target.result;
         };
         reader.readAsDataURL(file);
       }
 
+      function getTypeColorClasses(type) {
+        if (type === 'Clamper') return 'bg-emerald-600 text-white border-emerald-200';
+        if (type === 'Datum Pin') return 'bg-amber-500 text-slate-950 border-amber-100';
+        return 'bg-blue-600 text-white border-blue-200';
+      }
+
+      function getNextPointDefaults(part, type) {
+        const prefixMap = { 'LOC': { label: 'LOC-', code: 'L' }, 'Clamper': { label: 'CLM-', code: 'C' }, 'Datum Pin': { label: 'DP-', code: 'D' } };
+        const pfx = prefixMap[type] || prefixMap['LOC'];
+        const count = (part.points || []).filter(pt => pt.type === type).length + 1;
+        return {
+          label: `${pfx.label}${String(count).padStart(2, '0')}`,
+          code: `${pfx.code}${count}`
+        };
+      }
+
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
-          showToast('Storage full! Try removing old photos.');
+          showToast('Storage full! Try using fewer or smaller photos.');
         }
       }
 
@@ -715,9 +760,7 @@
           }
         } catch (e) {}
         const model = getActiveModel();
-        if (model && model.jigs.length > 0) {
-          activeJigId = model.jigs[0].id;
-        }
+        if (model && model.parts.length > 0) activePartId = model.parts[0].id;
       }
 
       // Theme
@@ -735,55 +778,20 @@
         applyTheme(saved ? saved === 'dark' : prefersDark);
       }
 
-      themeToggleBtn.addEventListener('click', () => {
-        applyTheme(!document.documentElement.classList.contains('dark'));
-      });
+      themeToggleBtn.addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
 
-      // Live Diff calculation
-      function updateLiveDiff() {
-        const b = parseFloat(beforeValueInput.value);
-        const a = parseFloat(afterValueInput.value);
-        if (isNaN(b) || isNaN(a)) {
-          liveDiffDisplay.textContent = '0.00';
-          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 dark:text-slate-400 text-center';
-          return;
-        }
-        const diff = a - b;
-        const formatted = (diff > 0 ? '+' : '') + diff.toFixed(2);
-        liveDiffDisplay.textContent = formatted;
-        if (diff > 0) {
-          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-sm font-mono font-bold text-emerald-700 dark:text-emerald-300 text-center';
-        } else if (diff < 0) {
-          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/50 text-sm font-mono font-bold text-rose-700 dark:text-rose-300 text-center';
-        } else {
-          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-600 dark:text-slate-300 text-center';
-        }
-      }
-
-      beforeValueInput.addEventListener('input', updateLiveDiff);
-      afterValueInput.addEventListener('input', updateLiveDiff);
-
-      // Pin color helper
-      function getPinColorClasses(type) {
-        if (type === 'Clamper') return 'bg-emerald-600 border-emerald-200 text-white';
-        if (type === 'Datum Pin') return 'bg-amber-500 border-amber-100 text-slate-950';
-        return 'bg-blue-600 border-blue-200 text-white';
-      }
-
-      // Render Model Selector
+      // Render Model Select
       function renderModelSelect() {
         modelSelect.innerHTML = state.models.map(m =>
-          `<option value="${escapeHtml(m.id)}" ${m.id === state.activeModelId ? 'selected' : ''}>${escapeHtml(m.name)} (${m.jigs.length} Jigs)</option>`
+          `<option value="${escapeHtml(m.id)}" ${m.id === state.activeModelId ? 'selected' : ''}>${escapeHtml(m.name)} (${m.parts.length} Parts)</option>`
         ).join('');
       }
 
-      // Render Cell Tabs & Jig Grid
+      // Render Cell Tabs & Part Cards (with inline Edit & Delete)
       function renderNavigation() {
         const model = getActiveModel();
         const cells = model.cells;
-        if (activeCellFilter !== 'ALL' && !cells.includes(activeCellFilter)) {
-          activeCellFilter = 'ALL';
-        }
+        if (activeCellFilter !== 'ALL' && !cells.includes(activeCellFilter)) activeCellFilter = 'ALL';
 
         const tabBtn = (label, val, count) => {
           const active = activeCellFilter === val;
@@ -795,226 +803,170 @@
         };
 
         cellTabs.innerHTML =
-          tabBtn('All Cells', 'ALL', model.jigs.length) +
-          cells.map(c => tabBtn(c, c, model.jigs.filter(j => j.cell === c).length)).join('');
+          tabBtn('All Cells', 'ALL', model.parts.length) +
+          cells.map(c => tabBtn(c, c, model.parts.filter(p => p.cell === c).length)).join('');
 
-        const visibleJigs = activeCellFilter === 'ALL'
-          ? model.jigs
-          : model.jigs.filter(j => j.cell === activeCellFilter);
+        const visibleParts = activeCellFilter === 'ALL'
+          ? model.parts
+          : model.parts.filter(p => p.cell === activeCellFilter);
 
-        if (!visibleJigs.some(j => j.id === activeJigId) && visibleJigs.length > 0) {
-          activeJigId = visibleJigs[0].id;
-          selectedPinId = null;
+        if (!visibleParts.some(p => p.id === activePartId) && visibleParts.length > 0) {
+          activePartId = visibleParts[0].id;
         }
 
-        if (visibleJigs.length === 0) {
-          jigGrid.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-slate-400">No jigs in this cell. Click "+ Add Jig" to add one.</div>`;
+        if (visibleParts.length === 0) {
+          partGrid.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-slate-400">No parts in this cell. Click "+ Add Part" to add one.</div>`;
           return;
         }
 
-        jigGrid.innerHTML = visibleJigs.map(j => {
-          const isSelected = j.id === activeJigId;
-          const pinCount = (j.pins || []).length;
+        partGrid.innerHTML = visibleParts.map(p => {
+          const isSelected = p.id === activePartId;
+          const ptCount = (p.points || []).length;
           return `
-            <button type="button" data-jig-id="${escapeHtml(j.id)}" class="text-left p-2.5 rounded-lg border-2 transition ${
+            <div data-select-part="${escapeHtml(p.id)}" class="cursor-pointer p-2.5 rounded-lg border-2 transition flex flex-col justify-between ${
               isSelected
                 ? 'bg-brand-50 dark:bg-brand-950/60 border-brand-600 dark:border-brand-500 ring-1 ring-brand-500'
                 : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
             }">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${escapeHtml(j.cell)}</span>
-                <span class="text-[10px] font-semibold text-slate-400">${pinCount} pts</span>
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 truncate">${escapeHtml(p.cell)}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-edit-part="${escapeHtml(p.id)}" title="Edit Part" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
+                    </button>
+                    <button type="button" data-delete-part="${escapeHtml(p.id)}" title="Delete Part" class="p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-950 text-rose-500">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="mt-1.5 text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(p.partNo)}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(p.partName)}</div>
               </div>
-              <div class="mt-1.5 text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(j.partNo)}</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(j.partName)}</div>
-            </button>
+              <div class="mt-1.5 text-[10px] font-semibold text-slate-400">${ptCount} pts</div>
+            </div>
           `;
         }).join('');
       }
 
-      // Render Visual Jig Photo & Pins
-      function renderVisualJig() {
-        const jig = getActiveJig();
-        if (!jig) return;
+      // Render Overview Photo & Compact Pins
+      function renderOverviewPhoto() {
+        const part = getActivePart();
+        if (!part) return;
 
-        activeCellBadge.textContent = jig.cell;
-        activeJigHeading.textContent = jig.partNo;
-        activeJigSubheading.textContent = jig.partName;
+        activeCellBadge.textContent = part.cell;
+        activePartHeading.textContent = part.partNo;
+        activePartSubheading.textContent = part.partName;
 
-        if (jig.image) {
+        // Layer tab styling
+        pinLayerTabs.querySelectorAll('button[data-layer]').forEach(btn => {
+          const active = btn.dataset.layer === activePinLayer;
+          btn.className = active
+            ? 'px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+            : 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+        });
+
+        if (part.image) {
           noImagePlaceholder.classList.add('hidden');
           imageWrapper.classList.remove('hidden');
-          jigPhotoImg.src = jig.image;
+          jigPhotoImg.src = part.image;
         } else {
-          noImagePlaceholder.classList.add('hidden');
-          imageWrapper.classList.add('hidden');
           noImagePlaceholder.classList.remove('hidden');
+          imageWrapper.classList.add('hidden');
           jigPhotoImg.src = '';
         }
 
-        const pins = jig.pins || [];
-        pinsLayer.innerHTML = pins.map(pin => {
-          const isSelected = pin.id === selectedPinId;
-          const colorCls = getPinColorClasses(pin.type);
-          return `
-            <button
-              type="button"
-              data-pin-id="${escapeHtml(pin.id)}"
-              style="left: ${pin.x}%; top: ${pin.y}%;"
-              title="${escapeHtml(pin.label)} (${escapeHtml(pin.type)})"
-              class="pin-marker absolute px-2 py-0.5 rounded-full text-[11px] font-extrabold border-2 shadow-md whitespace-nowrap ${colorCls} ${isSelected ? 'active-pin ring-4 ring-white/80 dark:ring-slate-900/80' : ''}"
-            >
-              ${escapeHtml(pin.label)}
-            </button>
-          `;
-        }).join('');
+        const pins = (part.points || []).filter(pt =>
+          pt.x != null && pt.y != null && (activePinLayer === 'ALL' || pt.type === activePinLayer)
+        );
 
-        // Selected Pin Bar (Quick Edit Last Log for that Pin)
-        const activePin = pins.find(p => p.id === selectedPinId);
-        if (activePin) {
-          selectedPinBar.classList.remove('hidden');
-          selectedPinBarName.textContent = `${activePin.label} (${activePin.type})`;
-          const pinLogs = state.logs
-            .filter(l => l.jigId === jig.id && l.pointName === activePin.label)
-            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
-          if (pinLogs.length > 0) {
-            const last = pinLogs[0];
-            selectedPinBarHistory.textContent = `• Last: ${last.beforeValue} → ${last.afterValue} mm (${last.diff} mm)`;
-            editPinLastLogBtn.classList.remove('hidden');
-            editPinLastLogBtn.dataset.logId = last.id;
-          } else {
-            selectedPinBarHistory.textContent = '• No logs yet';
-            editPinLastLogBtn.classList.add('hidden');
-            delete editPinLastLogBtn.dataset.logId;
-          }
-        } else {
-          selectedPinBar.classList.add('hidden');
-        }
-
-        if (pins.length === 0) {
-          pinChipsContainer.innerHTML = `<span class="text-xs text-slate-400">No pins marked yet. Upload a photo and enable "Add Pin Mode" to mark LOC/Clamper/Datum Pins.</span>`;
-        } else {
-          pinChipsContainer.innerHTML = pins.map(pin => {
-            const isSelected = pin.id === selectedPinId;
-            return `
-              <div class="inline-flex items-center rounded-lg border-2 text-xs font-bold overflow-hidden ${
-                isSelected
-                  ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300'
-                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-              }">
-                <button type="button" data-select-pin="${escapeHtml(pin.id)}" class="px-2.5 py-1 hover:bg-slate-200/50 dark:hover:bg-slate-700/50 transition">
-                  ${escapeHtml(pin.label)} <span class="opacity-60 font-normal">(${escapeHtml(pin.type)})</span>
-                </button>
-                <button type="button" data-delete-pin="${escapeHtml(pin.id)}" title="Delete Pin" class="px-1.5 py-1 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950 transition border-l border-slate-200 dark:border-slate-700">
-                  &times;
-                </button>
-              </div>
-            `;
-          }).join('');
-        }
+        pinsLayer.innerHTML = pins.map(pt => `
+          <button
+            type="button"
+            data-open-point="${escapeHtml(pt.id)}"
+            style="left: ${pt.x}%; top: ${pt.y}%;"
+            title="${escapeHtml(pt.label)} (${escapeHtml(pt.type)})"
+            class="pin-dot absolute w-6 h-6 rounded-full text-[10px] font-extrabold border-2 shadow-md flex items-center justify-center ${getTypeColorClasses(pt.type)}"
+          >
+            ${escapeHtml(pt.code)}
+          </button>
+        `).join('');
 
         imageWrapper.style.cursor = isPinMode ? 'crosshair' : 'default';
       }
 
-      // Select a pin and auto-fill form
-      function selectPin(pinId) {
-        const jig = getActiveJig();
-        const pin = (jig.pins || []).find(p => p.id === pinId);
-        if (!pin) return;
-        selectedPinId = pin.id;
-        pointNameInput.value = pin.label;
-        pointTypeSelect.value = pin.type;
-        renderVisualJig();
-        beforeValueInput.focus();
-      }
+      // Render Right Panel Picture Cards
+      function renderPictureCards() {
+        const part = getActivePart();
+        if (!part) return;
 
-      clearSelectedPinBtn.addEventListener('click', () => {
-        selectedPinId = null;
-        renderVisualJig();
-      });
+        const categories = ['LOC', 'Clamper', 'Datum Pin'];
+        cardCategoryTabs.innerHTML = categories.map(cat => {
+          const count = (part.points || []).filter(pt => pt.type === cat).length;
+          const active = activeCardCategory === cat;
+          return `
+            <button type="button" data-card-cat="${escapeHtml(cat)}" class="px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition ${
+              active
+                ? 'bg-brand-600 text-white border-brand-700 shadow-sm'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+            }">
+              ${escapeHtml(cat)} <span class="opacity-75">(${count})</span>
+            </button>
+          `;
+        }).join('');
 
-      editPinLastLogBtn.addEventListener('click', () => {
-        const logId = editPinLastLogBtn.dataset.logId;
-        if (logId) loadLogIntoForm(logId);
-      });
+        const filteredPoints = (part.points || []).filter(pt => pt.type === activeCardCategory);
 
-      // Load a log into the form for editing
-      function loadLogIntoForm(logId) {
-        const item = state.logs.find(l => l.id === logId);
-        if (!item) return;
-
-        editLogIdInput.value = item.id;
-        dateTimeInput.value = item.dateTime;
-        pointNameInput.value = item.pointName;
-        pointTypeSelect.value = item.pointType;
-        nominalValueInput.value = item.nominalValue ?? '3.00';
-        beforeValueInput.value = item.beforeValue;
-        afterValueInput.value = item.afterValue;
-        axisDirSelect.value = item.axisDir || '-';
-        operatorNameInput.value = item.operatorName;
-
-        currentLogPhoto = item.photo || '';
-        updateLogPhotoPreview();
-
-        const stdReasons = Array.from(reasonSelect.options).map(o => o.value);
-        if (stdReasons.includes(item.reason) && item.reason !== 'Other') {
-          reasonSelect.value = item.reason;
-          customReasonInput.classList.add('hidden');
-          customReasonInput.required = false;
-        } else {
-          reasonSelect.value = 'Other';
-          customReasonInput.classList.remove('hidden');
-          customReasonInput.required = true;
-          customReasonInput.value = item.reason;
+        if (filteredPoints.length === 0) {
+          pictureCardsGrid.innerHTML = `
+            <div class="col-span-full py-10 text-center border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+              <p class="text-xs font-bold text-slate-500 dark:text-slate-400">No ${escapeHtml(activeCardCategory)} cards yet</p>
+              <p class="text-[11px] text-slate-400 mt-1">Click "+ Add Card" or pin on the jig photo.</p>
+            </div>
+          `;
+          return;
         }
 
-        formTitle.textContent = 'Edit Shim Log';
-        editBadge.classList.remove('hidden');
-        submitBtn.textContent = 'Update Log';
-        cancelEditBtn.classList.remove('hidden');
-        formCard.classList.add('border-amber-400', 'dark:border-amber-500');
-        updateLiveDiff();
-        formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        pictureCardsGrid.innerHTML = filteredPoints.map(pt => {
+          const ptLogs = state.logs
+            .filter(l => l.partId === part.id && l.pointId === pt.id)
+            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+          const lastLog = ptLogs[0];
+          const badgeCls = getTypeColorClasses(pt.type);
+
+          return `
+            <button type="button" data-open-point="${escapeHtml(pt.id)}" class="text-left rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-brand-500 dark:hover:border-brand-400 overflow-hidden transition flex flex-col">
+              <div class="relative w-full h-24 bg-slate-200 dark:bg-slate-900 flex items-center justify-center overflow-hidden">
+                ${pt.photo
+                  ? `<img src="${pt.photo}" alt="${escapeHtml(pt.label)}" class="w-full h-full object-cover" />`
+                  : `<svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" /></svg>`
+                }
+                <span class="absolute top-1.5 left-1.5 w-6 h-6 rounded-full text-[10px] font-extrabold border-2 flex items-center justify-center shadow ${badgeCls}">
+                  ${escapeHtml(pt.code)}
+                </span>
+              </div>
+              <div class="p-2.5 flex-1 flex flex-col justify-between">
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(pt.label)}</div>
+                <div class="mt-1 text-[11px] font-mono ${lastLog ? 'text-brand-600 dark:text-brand-400 font-bold' : 'text-slate-400'}">
+                  ${lastLog ? `Last: ${escapeHtml(lastLog.afterValue)} mm` : 'Nominal: 3.00 mm'}
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
       }
-
-      // Log Photo preview helper
-      function updateLogPhotoPreview() {
-        if (currentLogPhoto) {
-          logPhotoPreviewImg.src = currentLogPhoto;
-          logPhotoPreviewWrap.classList.remove('hidden');
-        } else {
-          logPhotoPreviewImg.src = '';
-          logPhotoPreviewWrap.classList.add('hidden');
-        }
-      }
-
-      uploadLogPhotoBtn.addEventListener('click', () => logPhotoInput.click());
-      logPhotoInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        compressImageFile(file, 720, 0.7, (dataUrl) => {
-          currentLogPhoto = dataUrl;
-          updateLogPhotoPreview();
-        });
-        logPhotoInput.value = '';
-      });
-
-      removeLogPhotoBtn.addEventListener('click', () => {
-        currentLogPhoto = '';
-        updateLogPhotoPreview();
-      });
 
       // Render History Table
       function renderHistory() {
         const model = getActiveModel();
-        const jig = getActiveJig();
+        const part = getActivePart();
         const modelLogs = state.logs.filter(l => l.modelId === model.id);
 
         const ops = [...new Set(state.logs.map(l => l.operatorName).filter(Boolean))];
         document.getElementById('operatorSuggestions').innerHTML = ops.map(o => `<option value="${escapeHtml(o)}"></option>`).join('');
 
-        let list = historyFilterMode === 'JIG' && jig
-          ? modelLogs.filter(l => l.jigId === jig.id)
+        let list = historyFilterMode === 'PART' && part
+          ? modelLogs.filter(l => l.partId === part.id)
           : modelLogs;
 
         const q = searchInput.value.trim().toLowerCase();
@@ -1042,10 +994,6 @@
               ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800'
               : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
 
-          const photoCell = item.photo
-            ? `<button type="button" data-view-photo="${escapeHtml(item.id)}" class="block"><img src="${item.photo}" alt="Log" class="w-9 h-9 object-cover rounded border border-slate-300 dark:border-slate-600 hover:opacity-80 transition" /></button>`
-            : `<span class="text-xs text-slate-400">—</span>`;
-
           return `
             <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
               <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 dark:text-slate-300">${escapeHtml(formatDisplayDateTime(item.dateTime))}</td>
@@ -1057,9 +1005,7 @@
                 <div class="font-bold text-xs text-slate-900 dark:text-white">${escapeHtml(item.pointName)}</div>
                 <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.pointType)}${item.axisDir && item.axisDir !== '-' ? ' • ' + escapeHtml(item.axisDir) : ''}</div>
               </td>
-              <td class="py-3 px-4 whitespace-nowrap font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
-                ${escapeHtml(item.nominalValue ?? '3.00')} mm
-              </td>
+              <td class="py-3 px-4 whitespace-nowrap font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(item.nominalValue ?? '3.00')} mm</td>
               <td class="py-3 px-4 whitespace-nowrap font-mono text-xs">
                 <span class="text-slate-500 dark:text-slate-400">${escapeHtml(item.beforeValue)}</span>
                 <span class="mx-1 text-slate-400">&rarr;</span>
@@ -1069,7 +1015,6 @@
                 <span class="px-2 py-0.5 rounded font-mono text-xs font-bold border ${diffCls}">${escapeHtml(item.diff)} mm</span>
               </td>
               <td class="py-3 px-4 text-xs text-slate-700 dark:text-slate-300">${escapeHtml(item.reason)}</td>
-              <td class="py-3 px-4 whitespace-nowrap">${photoCell}</td>
               <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(item.operatorName)}</td>
               <td class="py-3 px-4 whitespace-nowrap text-right">
                 <div class="inline-flex items-center gap-1.5">
@@ -1085,370 +1030,174 @@
       function renderAll() {
         renderModelSelect();
         renderNavigation();
-        renderVisualJig();
+        renderOverviewPhoto();
+        renderPictureCards();
         renderHistory();
       }
 
-      // Manage Cells Modal Logic
-      function renderCellManagerList() {
-        const model = getActiveModel();
-        cellManagerList.innerHTML = model.cells.map((cell, idx) => {
-          const jigCount = model.jigs.filter(j => j.cell === cell).length;
-          return `
-            <div class="flex items-center gap-2 p-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
-              <input type="text" data-cell-input="${idx}" value="${escapeHtml(cell)}" class="flex-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-brand-500" />
-              <span class="text-[11px] text-slate-400 shrink-0">${jigCount} jig</span>
-              <button type="button" data-rename-cell="${idx}" class="px-2 py-1 rounded text-xs font-bold bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">Save</button>
-              <button type="button" data-delete-cell="${idx}" class="px-2 py-1 rounded text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">Del</button>
-            </div>
-          `;
-        }).join('');
+      // Live Diff
+      function updateLiveDiff() {
+        const b = parseFloat(beforeValueInput.value);
+        const a = parseFloat(afterValueInput.value);
+        if (isNaN(b) || isNaN(a)) {
+          liveDiffDisplay.textContent = '0.00';
+          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 text-center';
+          return;
+        }
+        const diff = a - b;
+        liveDiffDisplay.textContent = (diff > 0 ? '+' : '') + diff.toFixed(2);
+        liveDiffDisplay.className = diff > 0
+          ? 'w-full px-2 py-2 rounded-lg border-2 border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-sm font-mono font-bold text-emerald-700 dark:text-emerald-300 text-center'
+          : diff < 0
+            ? 'w-full px-2 py-2 rounded-lg border-2 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/50 text-sm font-mono font-bold text-rose-700 dark:text-rose-300 text-center'
+            : 'w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-600 dark:text-slate-300 text-center';
       }
 
-      manageCellsBtn.addEventListener('click', () => {
-        newCellNameInput.value = '';
-        renderCellManagerList();
-        cellModal.classList.remove('hidden');
-      });
+      beforeValueInput.addEventListener('input', updateLiveDiff);
+      afterValueInput.addEventListener('input', updateLiveDiff);
 
-      closeCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
-      doneCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
+      // Point Action Modal
+      function switchPointActionTab(tab) {
+        const activeCls = 'py-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+        const idleCls = 'py-1.5 rounded-md text-slate-500 dark:text-slate-400';
+        paTabLogBtn.className = tab === 'log' ? activeCls : idleCls;
+        paTabHistoryBtn.className = tab === 'history' ? activeCls : idleCls;
+        paTabEditBtn.className = tab === 'edit' ? activeCls : idleCls;
 
-      addNewCellBtn.addEventListener('click', () => {
-        const name = newCellNameInput.value.trim();
-        if (!name) return;
-        const model = getActiveModel();
-        if (model.cells.includes(name)) {
-          showToast('Cell already exists.');
-          return;
-        }
-        model.cells.push(name);
-        newCellNameInput.value = '';
-        saveState();
-        renderCellManagerList();
-        renderAll();
-        showToast(`Cell "${name}" added.`);
-      });
-
-      cellManagerList.addEventListener('click', (e) => {
-        const renameBtn = e.target.closest('button[data-rename-cell]');
-        if (renameBtn) {
-          const idx = Number(renameBtn.dataset.renameCell);
-          const input = cellManagerList.querySelector(`input[data-cell-input="${idx}"]`);
-          const newName = input.value.trim();
-          const model = getActiveModel();
-          const oldName = model.cells[idx];
-          if (!newName || newName === oldName) return;
-          if (model.cells.includes(newName)) {
-            showToast('Cell name already exists.');
-            return;
-          }
-          model.cells[idx] = newName;
-          model.jigs.forEach(j => { if (j.cell === oldName) j.cell = newName; });
-          state.logs.forEach(l => { if (l.modelId === model.id && l.cell === oldName) l.cell = newName; });
-          if (activeCellFilter === oldName) activeCellFilter = newName;
-          saveState();
-          renderCellManagerList();
-          renderAll();
-          showToast(`Renamed to "${newName}".`);
-          return;
-        }
-
-        const delBtn = e.target.closest('button[data-delete-cell]');
-        if (delBtn) {
-          const idx = Number(delBtn.dataset.deleteCell);
-          const model = getActiveModel();
-          if (model.cells.length <= 1) {
-            showToast('At least one cell is required.');
-            return;
-          }
-          const cellName = model.cells[idx];
-          const jigsInCell = model.jigs.filter(j => j.cell === cellName).length;
-          deleteModalMessage.textContent = jigsInCell > 0
-            ? `Delete "${cellName}"? Its ${jigsInCell} jig(s) will be moved to "${model.cells[idx === 0 ? 1 : 0]}".`
-            : `Delete "${cellName}"?`;
-          pendingDeleteAction = () => {
-            const fallbackCell = model.cells[idx === 0 ? 1 : 0];
-            model.jigs.forEach(j => { if (j.cell === cellName) j.cell = fallbackCell; });
-            model.cells.splice(idx, 1);
-            if (activeCellFilter === cellName) activeCellFilter = 'ALL';
-            saveState();
-            renderCellManagerList();
-            renderAll();
-            showToast(`Cell "${cellName}" deleted.`);
-          };
-          deleteModal.classList.remove('hidden');
-        }
-      });
-
-      // Event: Model Change
-      modelSelect.addEventListener('change', () => {
-        state.activeModelId = modelSelect.value;
-        activeCellFilter = 'ALL';
-        const model = getActiveModel();
-        activeJigId = model.jigs[0]?.id || null;
-        selectedPinId = null;
-        saveState();
-        renderAll();
-      });
-
-      // Event: Cell Tab Click
-      cellTabs.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-cell]');
-        if (!btn) return;
-        activeCellFilter = btn.dataset.cell;
-        renderAll();
-      });
-
-      // Event: Jig Card Click
-      jigGrid.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-jig-id]');
-        if (!btn) return;
-        activeJigId = btn.dataset.jigId;
-        selectedPinId = null;
-        isPinMode = false;
-        updatePinModeUI();
-        renderAll();
-      });
-
-      // Jig Photo Upload
-      uploadPhotoBtn.addEventListener('click', () => jigImageInput.click());
-      jigImageInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        compressImageFile(file, 960, 0.72, (compressed) => {
-          const jig = getActiveJig();
-          jig.image = compressed;
-          saveState();
-          renderVisualJig();
-          showToast('Jig photo uploaded.');
-        });
-        jigImageInput.value = '';
-      });
-
-      // Pin Mode Toggle
-      function updatePinModeUI() {
-        togglePinModeBtn.textContent = isPinMode ? '+ Add Pin Mode: ON' : '+ Add Pin Mode: OFF';
-        togglePinModeBtn.className = isPinMode
-          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 border-2 border-amber-600 transition'
-          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition';
-        pinModeBanner.classList.toggle('hidden', !isPinMode);
-        imageWrapper.style.cursor = isPinMode ? 'crosshair' : 'default';
+        shimLogForm.classList.toggle('hidden', tab !== 'log');
+        paHistoryPanel.classList.toggle('hidden', tab !== 'history');
+        paEditPanel.classList.toggle('hidden', tab !== 'edit');
       }
 
-      togglePinModeBtn.addEventListener('click', () => {
-        const jig = getActiveJig();
-        if (!jig.image) {
-          showToast('Please upload a jig photo first.');
-          return;
-        }
-        isPinMode = !isPinMode;
-        updatePinModeUI();
-      });
+      paTabLogBtn.addEventListener('click', () => switchPointActionTab('log'));
+      paTabHistoryBtn.addEventListener('click', () => { renderPointHistoryList(); switchPointActionTab('history'); });
+      paTabEditBtn.addEventListener('click', () => switchPointActionTab('edit'));
 
-      exitPinModeBtn.addEventListener('click', () => {
-        isPinMode = false;
-        updatePinModeUI();
-      });
-
-      // Click on Image to Add Pin or Select Existing Pin
-      imageWrapper.addEventListener('click', (e) => {
-        const pinBtn = e.target.closest('button[data-pin-id]');
-        if (pinBtn) {
-          e.stopPropagation();
-          selectPin(pinBtn.dataset.pinId);
-          return;
-        }
-        if (!isPinMode) return;
-        const rect = jigPhotoImg.getBoundingClientRect();
-        const x = (((e.clientX - rect.left) / rect.width) * 100).toFixed(2);
-        const y = (((e.clientY - rect.top) / rect.height) * 100).toFixed(2);
-        pendingPinCoords = { x: parseFloat(x), y: parseFloat(y) };
-
-        const jig = getActiveJig();
-        const nextNum = String((jig.pins || []).length + 1).padStart(2, '0');
-        newPinLabel.value = `LOC-${nextNum}`;
-        newPinType.value = 'LOC';
-        pinModal.classList.remove('hidden');
-        newPinLabel.focus();
-      });
-
-      cancelPinModalBtn.addEventListener('click', () => {
-        pendingPinCoords = null;
-        pinModal.classList.add('hidden');
-      });
-
-      savePinModalBtn.addEventListener('click', () => {
-        const label = newPinLabel.value.trim();
-        if (!label || !pendingPinCoords) return;
-        const jig = getActiveJig();
-        if (!jig.pins) jig.pins = [];
-        const newPin = {
-          id: 'pin_' + Date.now(),
-          label,
-          type: newPinType.value,
-          x: pendingPinCoords.x,
-          y: pendingPinCoords.y
-        };
-        jig.pins.push(newPin);
-        saveState();
-        pinModal.classList.add('hidden');
-        pendingPinCoords = null;
-        selectPin(newPin.id);
-        renderNavigation();
-        showToast(`Pin "${label}" added.`);
-      });
-
-      // Pin Chips Click
-      pinChipsContainer.addEventListener('click', (e) => {
-        const selBtn = e.target.closest('button[data-select-pin]');
-        if (selBtn) {
-          selectPin(selBtn.dataset.selectPin);
-          return;
-        }
-        const delBtn = e.target.closest('button[data-delete-pin]');
-        if (delBtn) {
-          const pinId = delBtn.dataset.deletePin;
-          deleteModalMessage.textContent = 'Remove this pin marker from the jig photo? Existing logs will remain safe.';
-          pendingDeleteAction = () => {
-            const jig = getActiveJig();
-            jig.pins = (jig.pins || []).filter(p => p.id !== pinId);
-            if (selectedPinId === pinId) selectedPinId = null;
-            saveState();
-            renderAll();
-            showToast('Pin removed.');
-          };
-          deleteModal.classList.remove('hidden');
-        }
-      });
-
-      // Edit / Add Jig Modal
-      function populateModalCellDropdown(selectedCell) {
-        const model = getActiveModel();
-        modalJigCell.innerHTML = model.cells.map(c =>
-          `<option value="${escapeHtml(c)}" ${c === selectedCell ? 'selected' : ''}>${escapeHtml(c)}</option>`
-        ).join('');
+      function resetShimForm() {
+        shimLogForm.reset();
+        editLogIdInput.value = '';
+        editingLogBanner.classList.add('hidden');
+        dateTimeInput.value = getLocalDateTimeString();
+        nominalValueInput.value = '3.00';
+        customReasonInput.classList.add('hidden');
+        customReasonInput.required = false;
+        saveShimBtn.textContent = 'Save Shim Log';
+        updateLiveDiff();
       }
 
-      editJigBtn.addEventListener('click', () => {
-        const jig = getActiveJig();
-        if (!jig) return;
-        jigModalMode = 'edit';
-        jigModalTitle.textContent = 'Edit Jig Details';
-        modalJigPartNo.value = jig.partNo;
-        modalJigPartName.value = jig.partName;
-        populateModalCellDropdown(jig.cell);
-        jigModal.classList.remove('hidden');
-      });
+      function openPointActionModal(pointId, defaultTab = 'log', editLogId = null) {
+        const part = getActivePart();
+        const pt = (part.points || []).find(p => p.id === pointId);
+        if (!pt) return;
 
-      addJigBtn.addEventListener('click', () => {
-        jigModalMode = 'add';
-        jigModalTitle.textContent = 'Add New Jig';
-        modalJigPartNo.value = '';
-        modalJigPartName.value = '';
-        const model = getActiveModel();
-        populateModalCellDropdown(activeCellFilter !== 'ALL' ? activeCellFilter : model.cells[0]);
-        jigModal.classList.remove('hidden');
-      });
+        activeModalPointId = pt.id;
+        paCodeBadge.textContent = pt.code;
+        paCodeBadge.className = `w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold border-2 shrink-0 ${getTypeColorClasses(pt.type)}`;
+        paTitle.textContent = pt.label;
+        paSubtitle.textContent = `${pt.type} • ${part.partNo} (${part.cell})`;
 
-      cancelJigModalBtn.addEventListener('click', () => jigModal.classList.add('hidden'));
+        // Fill Edit Point tab
+        editPointLabel.value = pt.label;
+        editPointCode.value = pt.code;
+        editPointType.value = pt.type;
+        editPointPhotoData = pt.photo || '';
+        updateEditPointPhotoUI();
 
-      saveJigModalBtn.addEventListener('click', () => {
-        const partNo = modalJigPartNo.value.trim();
-        const partName = modalJigPartName.value.trim();
-        const cell = modalJigCell.value;
-        if (!partNo || !partName || !cell) return;
+        resetShimForm();
 
-        const model = getActiveModel();
-        if (jigModalMode === 'edit') {
-          const jig = getActiveJig();
-          jig.partNo = partNo;
-          jig.partName = partName;
-          jig.cell = cell;
-          showToast('Jig updated.');
+        if (editLogId) {
+          loadLogIntoModalForm(editLogId);
         } else {
-          const newJig = {
-            id: 'j_' + Date.now(),
-            cell,
-            partNo,
-            partName,
-            image: '',
-            pins: []
-          };
-          model.jigs.push(newJig);
-          activeJigId = newJig.id;
-          showToast('New jig added.');
+          // Pre-fill Before with last recorded After value if available
+          const lastLog = state.logs
+            .filter(l => l.partId === part.id && l.pointId === pt.id)
+            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime))[0];
+          if (lastLog) {
+            beforeValueInput.value = lastLog.afterValue;
+            updateLiveDiff();
+          }
         }
-        saveState();
-        jigModal.classList.add('hidden');
-        renderAll();
-      });
 
-      // Add Model Modal
-      addModelBtn.addEventListener('click', () => {
-        newModelName.value = '';
-        modelModal.classList.remove('hidden');
-        newModelName.focus();
-      });
+        renderPointHistoryList();
+        switchPointActionTab(defaultTab);
+        pointActionModal.classList.remove('hidden');
+      }
 
-      cancelModelModalBtn.addEventListener('click', () => modelModal.classList.add('hidden'));
+      function loadLogIntoModalForm(logId) {
+        const item = state.logs.find(l => l.id === logId);
+        if (!item) return;
+        editLogIdInput.value = item.id;
+        editingLogBanner.classList.remove('hidden');
+        dateTimeInput.value = item.dateTime;
+        nominalValueInput.value = item.nominalValue ?? '3.00';
+        beforeValueInput.value = item.beforeValue;
+        afterValueInput.value = item.afterValue;
+        axisDirSelect.value = item.axisDir || '-';
+        operatorNameInput.value = item.operatorName;
 
-      saveModelModalBtn.addEventListener('click', () => {
-        const name = newModelName.value.trim();
-        if (!name) return;
-        const newModel = {
-          id: 'm_' + Date.now(),
-          name,
-          cells: ['Cell A', 'Cell B', 'Cell C'],
-          jigs: createDefaultJigs()
-        };
-        state.models.push(newModel);
-        state.activeModelId = newModel.id;
-        activeCellFilter = 'ALL';
-        activeJigId = newModel.jigs[0].id;
-        selectedPinId = null;
-        saveState();
-        modelModal.classList.add('hidden');
-        renderAll();
-        showToast(`Model "${name}" created.`);
-      });
+        const stdReasons = Array.from(reasonSelect.options).map(o => o.value);
+        if (stdReasons.includes(item.reason) && item.reason !== 'Other') {
+          reasonSelect.value = item.reason;
+          customReasonInput.classList.add('hidden');
+          customReasonInput.required = false;
+        } else {
+          reasonSelect.value = 'Other';
+          customReasonInput.classList.remove('hidden');
+          customReasonInput.required = true;
+          customReasonInput.value = item.reason;
+        }
+        saveShimBtn.textContent = 'Update Shim Log';
+        updateLiveDiff();
+        switchPointActionTab('log');
+      }
 
-      // Reason Other toggle
+      function renderPointHistoryList() {
+        const part = getActivePart();
+        const ptLogs = state.logs
+          .filter(l => l.partId === part.id && l.pointId === activeModalPointId)
+          .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+
+        if (ptLogs.length === 0) {
+          paHistoryList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No adjustment history for this point yet.</p>`;
+          return;
+        }
+
+        paHistoryList.innerHTML = ptLogs.map(l => `
+          <div class="p-3 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 dark:text-white font-mono">
+                ${escapeHtml(l.beforeValue)} &rarr; ${escapeHtml(l.afterValue)} mm <span class="text-brand-600 dark:text-brand-400">(${escapeHtml(l.diff)} mm)</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                ${escapeHtml(formatDisplayDateTime(l.dateTime))} • ${escapeHtml(l.reason)} • ${escapeHtml(l.operatorName)}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-pa-edit-log="${escapeHtml(l.id)}" class="px-2 py-1 rounded text-xs font-bold bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">Edit</button>
+              <button type="button" data-pa-del-log="${escapeHtml(l.id)}" class="px-2 py-1 rounded text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">Del</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      closePointActionBtn.addEventListener('click', () => pointActionModal.classList.add('hidden'));
+      cancelEditLogBtn.addEventListener('click', resetShimForm);
+      setNowBtn.addEventListener('click', () => { dateTimeInput.value = getLocalDateTimeString(); });
       reasonSelect.addEventListener('change', () => {
         const isOther = reasonSelect.value === 'Other';
         customReasonInput.classList.toggle('hidden', !isOther);
         customReasonInput.required = isOther;
       });
 
-      setNowBtn.addEventListener('click', () => {
-        dateTimeInput.value = getLocalDateTimeString();
-      });
-
-      // Form Reset & Submit
-      function resetForm() {
-        form.reset();
-        editLogIdInput.value = '';
-        dateTimeInput.value = getLocalDateTimeString();
-        nominalValueInput.value = '3.00';
-        currentLogPhoto = '';
-        updateLogPhotoPreview();
-        customReasonInput.classList.add('hidden');
-        customReasonInput.required = false;
-        formTitle.textContent = 'Log Shim Adjustment';
-        editBadge.classList.add('hidden');
-        submitBtn.textContent = 'Save Shim Log';
-        cancelEditBtn.classList.add('hidden');
-        formCard.classList.remove('border-amber-400', 'dark:border-amber-500');
-        updateLiveDiff();
-      }
-
-      cancelEditBtn.addEventListener('click', resetForm);
-
-      form.addEventListener('submit', (e) => {
+      // Save Shim Log
+      shimLogForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const model = getActiveModel();
-        const jig = getActiveJig();
-        const nominalVal = parseFloat(nominalValueInput.value);
+        const part = getActivePart();
+        const pt = (part.points || []).find(p => p.id === activeModalPointId);
+        if (!pt) return;
+
+        const nomVal = parseFloat(nominalValueInput.value);
         const beforeVal = parseFloat(beforeValueInput.value);
         const afterVal = parseFloat(afterValueInput.value);
         const diffVal = afterVal - beforeVal;
@@ -1457,15 +1206,12 @@
 
         const payload = {
           dateTime: dateTimeInput.value,
-          pointName: pointNameInput.value.trim(),
-          pointType: pointTypeSelect.value,
-          nominalValue: isNaN(nominalVal) ? '3.00' : nominalVal.toFixed(2),
+          nominalValue: isNaN(nomVal) ? '3.00' : nomVal.toFixed(2),
           beforeValue: beforeVal.toFixed(2),
           afterValue: afterVal.toFixed(2),
           diff: diffStr,
           axisDir: axisDirSelect.value,
           reason: reasonVal,
-          photo: currentLogPhoto,
           operatorName: operatorNameInput.value.trim()
         };
 
@@ -1482,65 +1228,37 @@
             createdAt: Date.now(),
             modelId: model.id,
             modelName: model.name,
-            jigId: jig.id,
-            cell: jig.cell,
-            partNo: jig.partNo,
-            partName: jig.partName,
+            partId: part.id,
+            cell: part.cell,
+            partNo: part.partNo,
+            partName: part.partName,
+            pointId: pt.id,
+            pointName: pt.label,
+            pointType: pt.type,
             ...payload
           });
           showToast('Shim adjustment saved.');
         }
 
         saveState();
-        renderVisualJig();
+        renderPictureCards();
         renderHistory();
-        resetForm();
+        pointActionModal.classList.add('hidden');
       });
 
-      // History Filter & Search
-      filterAllJigsBtn.addEventListener('click', () => {
-        historyFilterMode = 'ALL';
-        filterAllJigsBtn.className = 'px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
-        filterThisJigBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400';
-        renderHistory();
-      });
-
-      filterThisJigBtn.addEventListener('click', () => {
-        historyFilterMode = 'JIG';
-        filterThisJigBtn.className = 'px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
-        filterAllJigsBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400';
-        renderHistory();
-      });
-
-      searchInput.addEventListener('input', renderHistory);
-
-      // Table Edit / Delete / View Photo
-      logTableBody.addEventListener('click', (e) => {
-        const photoBtn = e.target.closest('button[data-view-photo]');
-        if (photoBtn) {
-          const item = state.logs.find(l => l.id === photoBtn.dataset.viewPhoto);
-          if (item && item.photo) {
-            lightboxImg.src = item.photo;
-            photoLightbox.classList.remove('hidden');
-          }
-          return;
-        }
-
-        const editBtn = e.target.closest('button[data-edit-log]');
-        if (editBtn) {
-          loadLogIntoForm(editBtn.dataset.editLog);
-          return;
-        }
-
-        const delBtn = e.target.closest('button[data-delete-log]');
+      // Point History Edit/Delete inside Modal
+      paHistoryList.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('button[data-pa-edit-log]');
+        if (editBtn) { loadLogIntoModalForm(editBtn.dataset.paEditLog); return; }
+        const delBtn = e.target.closest('button[data-pa-del-log]');
         if (delBtn) {
-          const id = delBtn.dataset.deleteLog;
+          const id = delBtn.dataset.paDelLog;
           deleteModalMessage.textContent = 'Permanently delete this shim adjustment record?';
           pendingDeleteAction = () => {
             state.logs = state.logs.filter(l => l.id !== id);
-            if (editLogIdInput.value === id) resetForm();
             saveState();
-            renderVisualJig();
+            renderPointHistoryList();
+            renderPictureCards();
             renderHistory();
             showToast('Record deleted.');
           };
@@ -1548,49 +1266,467 @@
         }
       });
 
-      closeLightboxBtn.addEventListener('click', () => photoLightbox.classList.add('hidden'));
-      photoLightbox.addEventListener('click', (e) => {
-        if (e.target === photoLightbox) photoLightbox.classList.add('hidden');
+      // Edit Point / Photo inside Modal
+      function updateEditPointPhotoUI() {
+        if (editPointPhotoData) {
+          editPointPhotoPreview.src = editPointPhotoData;
+          editPointPhotoPreview.classList.remove('hidden');
+          removeEditPointPhotoBtn.classList.remove('hidden');
+        } else {
+          editPointPhotoPreview.classList.add('hidden');
+          removeEditPointPhotoBtn.classList.add('hidden');
+        }
+      }
+
+      uploadEditPointPhotoBtn.addEventListener('click', () => editPointPhotoInput.click());
+      editPointPhotoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 640, 0.7, dataUrl => {
+          editPointPhotoData = dataUrl;
+          updateEditPointPhotoUI();
+        });
+        editPointPhotoInput.value = '';
+      });
+      removeEditPointPhotoBtn.addEventListener('click', () => { editPointPhotoData = ''; updateEditPointPhotoUI(); });
+
+      savePointChangesBtn.addEventListener('click', () => {
+        const part = getActivePart();
+        const pt = (part.points || []).find(p => p.id === activeModalPointId);
+        if (!pt) return;
+        const lbl = editPointLabel.value.trim();
+        const code = editPointCode.value.trim();
+        if (!lbl || !code) return;
+
+        pt.label = lbl;
+        pt.code = code;
+        pt.type = editPointType.value;
+        pt.photo = editPointPhotoData;
+
+        state.logs.forEach(l => {
+          if (l.pointId === pt.id) {
+            l.pointName = pt.label;
+            l.pointType = pt.type;
+          }
+        });
+
+        saveState();
+        pointActionModal.classList.add('hidden');
+        renderAll();
+        showToast('Point updated.');
       });
 
-      // Delete Modal Confirmation
-      cancelDeleteBtn.addEventListener('click', () => {
-        pendingDeleteAction = null;
-        deleteModal.classList.add('hidden');
+      deletePointBtn.addEventListener('click', () => {
+        deleteModalMessage.textContent = 'Delete this point card and its pin? Existing shim logs will remain in history.';
+        pendingDeleteAction = () => {
+          const part = getActivePart();
+          part.points = (part.points || []).filter(p => p.id !== activeModalPointId);
+          saveState();
+          pointActionModal.classList.add('hidden');
+          renderAll();
+          showToast('Point deleted.');
+        };
+        deleteModal.classList.remove('hidden');
       });
 
+      // Open Add Point Modal (either from "+ Add Card" or tapping Overview Photo)
+      function openAddPointModal(coords = null) {
+        const part = getActivePart();
+        pendingPinCoords = coords;
+        newPointPhotoData = '';
+        newPointPhotoPreview.classList.add('hidden');
+        newPointType.value = activeCardCategory;
+        const def = getNextPointDefaults(part, activeCardCategory);
+        newPointLabel.value = def.label;
+        newPointCode.value = def.code;
+        addPointModalTitle.textContent = coords ? 'Add Pin & Picture Card' : 'Add Picture Card';
+        addPointModal.classList.remove('hidden');
+        newPointLabel.focus();
+      }
+
+      newPointType.addEventListener('change', () => {
+        const part = getActivePart();
+        const def = getNextPointDefaults(part, newPointType.value);
+        newPointLabel.value = def.label;
+        newPointCode.value = def.code;
+      });
+
+      uploadNewPointPhotoBtn.addEventListener('click', () => newPointPhotoInput.click());
+      newPointPhotoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 640, 0.7, dataUrl => {
+          newPointPhotoData = dataUrl;
+          newPointPhotoPreview.src = dataUrl;
+          newPointPhotoPreview.classList.remove('hidden');
+        });
+        newPointPhotoInput.value = '';
+      });
+
+      addCardBtn.addEventListener('click', () => openAddPointModal(null));
+      cancelAddPointBtn.addEventListener('click', () => { pendingPinCoords = null; addPointModal.classList.add('hidden'); });
+
+      saveAddPointBtn.addEventListener('click', () => {
+        const label = newPointLabel.value.trim();
+        const code = newPointCode.value.trim();
+        if (!label || !code) return;
+        const part = getActivePart();
+        if (!part.points) part.points = [];
+        const newPt = {
+          id: 'pt_' + Date.now(),
+          label,
+          code,
+          type: newPointType.value,
+          photo: newPointPhotoData,
+          x: pendingPinCoords ? pendingPinCoords.x : null,
+          y: pendingPinCoords ? pendingPinCoords.y : null
+        };
+        part.points.push(newPt);
+        activeCardCategory = newPt.type;
+        saveState();
+        pendingPinCoords = null;
+        addPointModal.classList.add('hidden');
+        renderAll();
+        showToast(`"${label}" added.`);
+      });
+
+      // Overview Photo Interactions
+      uploadPhotoBtn.addEventListener('click', () => jigImageInput.click());
+      jigImageInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 960, 0.72, dataUrl => {
+          const part = getActivePart();
+          part.image = dataUrl;
+          saveState();
+          renderOverviewPhoto();
+          showToast('Jig photo uploaded.');
+        });
+        jigImageInput.value = '';
+      });
+
+      function updatePinModeUI() {
+        togglePinModeBtn.textContent = isPinMode ? '+ Pin: ON' : '+ Pin: OFF';
+        togglePinModeBtn.className = isPinMode
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 border-2 border-amber-600 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition';
+        pinModeBanner.classList.toggle('hidden', !isPinMode);
+        imageWrapper.style.cursor = isPinMode ? 'crosshair' : 'default';
+      }
+
+      togglePinModeBtn.addEventListener('click', () => {
+        const part = getActivePart();
+        if (!part.image) { showToast('Upload a jig photo first.'); return; }
+        isPinMode = !isPinMode;
+        updatePinModeUI();
+      });
+
+      exitPinModeBtn.addEventListener('click', () => { isPinMode = false; updatePinModeUI(); });
+
+      pinLayerTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-layer]');
+        if (!btn) return;
+        activePinLayer = btn.dataset.layer;
+        renderOverviewPhoto();
+      });
+
+      imageWrapper.addEventListener('click', (e) => {
+        const pinBtn = e.target.closest('button[data-open-point]');
+        if (pinBtn) {
+          e.stopPropagation();
+          openPointActionModal(pinBtn.dataset.openPoint);
+          return;
+        }
+        if (!isPinMode) return;
+        const rect = jigPhotoImg.getBoundingClientRect();
+        const x = parseFloat((((e.clientX - rect.left) / rect.width) * 100).toFixed(2));
+        const y = parseFloat((((e.clientY - rect.top) / rect.height) * 100).toFixed(2));
+        openAddPointModal({ x, y });
+      });
+
+      // Right Panel Category Tabs & Card Click
+      cardCategoryTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-card-cat]');
+        if (!btn) return;
+        activeCardCategory = btn.dataset.cardCat;
+        renderPictureCards();
+      });
+
+      pictureCardsGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('button[data-open-point]');
+        if (!card) return;
+        openPointActionModal(card.dataset.openPoint);
+      });
+
+      // Navigation Events (Model, Cell, Part)
+      modelSelect.addEventListener('change', () => {
+        state.activeModelId = modelSelect.value;
+        activeCellFilter = 'ALL';
+        const model = getActiveModel();
+        activePartId = model.parts[0]?.id || null;
+        saveState();
+        renderAll();
+      });
+
+      cellTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-cell]');
+        if (!btn) return;
+        activeCellFilter = btn.dataset.cell;
+        renderAll();
+      });
+
+      partGrid.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('button[data-edit-part]');
+        if (editBtn) {
+          e.stopPropagation();
+          openPartModal('edit', editBtn.dataset.editPart);
+          return;
+        }
+        const delBtn = e.target.closest('button[data-delete-part]');
+        if (delBtn) {
+          e.stopPropagation();
+          const model = getActiveModel();
+          if (model.parts.length <= 1) { showToast('At least one part is required.'); return; }
+          const partId = delBtn.dataset.deletePart;
+          deleteModalMessage.textContent = 'Delete this part and its pins?';
+          pendingDeleteAction = () => {
+            model.parts = model.parts.filter(p => p.id !== partId);
+            if (activePartId === partId) activePartId = model.parts[0]?.id || null;
+            saveState();
+            renderAll();
+            showToast('Part deleted.');
+          };
+          deleteModal.classList.remove('hidden');
+          return;
+        }
+        const card = e.target.closest('div[data-select-part]');
+        if (card) {
+          activePartId = card.dataset.selectPart;
+          isPinMode = false;
+          updatePinModeUI();
+          renderAll();
+        }
+      });
+
+      // Part Modal (Add / Edit)
+      function openPartModal(mode, partId = null) {
+        const model = getActiveModel();
+        partModalMode = mode;
+        editingPartId = partId;
+        modalPartCell.innerHTML = model.cells.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+        if (mode === 'edit') {
+          const p = model.parts.find(x => x.id === partId);
+          if (!p) return;
+          partModalTitle.textContent = 'Edit Part';
+          modalPartNo.value = p.partNo;
+          modalPartName.value = p.partName;
+          modalPartCell.value = p.cell;
+        } else {
+          partModalTitle.textContent = 'Add New Part';
+          modalPartNo.value = '';
+          modalPartName.value = '';
+          modalPartCell.value = activeCellFilter !== 'ALL' ? activeCellFilter : model.cells[0];
+        }
+        partModal.classList.remove('hidden');
+        modalPartNo.focus();
+      }
+
+      addPartBtn.addEventListener('click', () => openPartModal('add'));
+      cancelPartModalBtn.addEventListener('click', () => partModal.classList.add('hidden'));
+
+      savePartModalBtn.addEventListener('click', () => {
+        const partNo = modalPartNo.value.trim();
+        const partName = modalPartName.value.trim();
+        const cell = modalPartCell.value;
+        if (!partNo || !partName || !cell) return;
+        const model = getActiveModel();
+
+        if (partModalMode === 'edit') {
+          const p = model.parts.find(x => x.id === editingPartId);
+          if (p) {
+            p.partNo = partNo;
+            p.partName = partName;
+            p.cell = cell;
+            state.logs.forEach(l => {
+              if (l.partId === p.id) { l.partNo = partNo; l.partName = partName; l.cell = cell; }
+            });
+          }
+          showToast('Part updated.');
+        } else {
+          const newP = { id: 'p_' + Date.now(), cell, partNo, partName, image: '', points: [] };
+          model.parts.push(newP);
+          activePartId = newP.id;
+          showToast('New part added.');
+        }
+        saveState();
+        partModal.classList.add('hidden');
+        renderAll();
+      });
+
+      // Manage Cells Modal
+      function renderCellManagerList() {
+        const model = getActiveModel();
+        cellManagerList.innerHTML = model.cells.map((cell, idx) => {
+          const count = model.parts.filter(p => p.cell === cell).length;
+          return `
+            <div class="flex items-center gap-2 p-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+              <input type="text" data-cell-input="${idx}" value="${escapeHtml(cell)}" class="flex-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-brand-500" />
+              <span class="text-[11px] text-slate-400 shrink-0">${count} part</span>
+              <button type="button" data-rename-cell="${idx}" class="px-2 py-1 rounded text-xs font-bold bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">Save</button>
+              <button type="button" data-delete-cell="${idx}" class="px-2 py-1 rounded text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">Del</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      manageCellsBtn.addEventListener('click', () => { newCellNameInput.value = ''; renderCellManagerList(); cellModal.classList.remove('hidden'); });
+      closeCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
+      doneCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
+
+      addNewCellBtn.addEventListener('click', () => {
+        const name = newCellNameInput.value.trim();
+        if (!name) return;
+        const model = getActiveModel();
+        if (model.cells.includes(name)) { showToast('Cell already exists.'); return; }
+        model.cells.push(name);
+        newCellNameInput.value = '';
+        saveState();
+        renderCellManagerList();
+        renderAll();
+        showToast(`Cell "${name}" added.`);
+      });
+
+      cellManagerList.addEventListener('click', (e) => {
+        const renameBtn = e.target.closest('button[data-rename-cell]');
+        if (renameBtn) {
+          const idx = Number(renameBtn.dataset.renameCell);
+          const newName = cellManagerList.querySelector(`input[data-cell-input="${idx}"]`).value.trim();
+          const model = getActiveModel();
+          const oldName = model.cells[idx];
+          if (!newName || newName === oldName) return;
+          if (model.cells.includes(newName)) { showToast('Cell name already exists.'); return; }
+          model.cells[idx] = newName;
+          model.parts.forEach(p => { if (p.cell === oldName) p.cell = newName; });
+          state.logs.forEach(l => { if (l.modelId === model.id && l.cell === oldName) l.cell = newName; });
+          if (activeCellFilter === oldName) activeCellFilter = newName;
+          saveState();
+          renderCellManagerList();
+          renderAll();
+          showToast(`Renamed to "${newName}".`);
+          return;
+        }
+        const delBtn = e.target.closest('button[data-delete-cell]');
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.deleteCell);
+          const model = getActiveModel();
+          if (model.cells.length <= 1) { showToast('At least one cell is required.'); return; }
+          const cellName = model.cells[idx];
+          const fallback = model.cells[idx === 0 ? 1 : 0];
+          deleteModalMessage.textContent = `Delete "${cellName}"? Any parts inside will be moved to "${fallback}".`;
+          pendingDeleteAction = () => {
+            model.parts.forEach(p => { if (p.cell === cellName) p.cell = fallback; });
+            model.cells.splice(idx, 1);
+            if (activeCellFilter === cellName) activeCellFilter = 'ALL';
+            saveState();
+            renderCellManagerList();
+            renderAll();
+            showToast(`Cell "${cellName}" deleted.`);
+          };
+          deleteModal.classList.remove('hidden');
+        }
+      });
+
+      // Add Model Modal
+      addModelBtn.addEventListener('click', () => { newModelName.value = ''; modelModal.classList.remove('hidden'); newModelName.focus(); });
+      cancelModelModalBtn.addEventListener('click', () => modelModal.classList.add('hidden'));
+      saveModelModalBtn.addEventListener('click', () => {
+        const name = newModelName.value.trim();
+        if (!name) return;
+        const newModel = { id: 'm_' + Date.now(), name, cells: ['Cell A', 'Cell B', 'Cell C'], parts: createDefaultParts() };
+        state.models.push(newModel);
+        state.activeModelId = newModel.id;
+        activeCellFilter = 'ALL';
+        activePartId = newModel.parts[0].id;
+        saveState();
+        modelModal.classList.add('hidden');
+        renderAll();
+        showToast(`Model "${name}" created.`);
+      });
+
+      // History Table Filter, Search, Edit & Delete
+      filterAllPartsBtn.addEventListener('click', () => {
+        historyFilterMode = 'ALL';
+        filterAllPartsBtn.className = 'px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+        filterThisPartBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400';
+        renderHistory();
+      });
+
+      filterThisPartBtn.addEventListener('click', () => {
+        historyFilterMode = 'PART';
+        filterThisPartBtn.className = 'px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+        filterAllPartsBtn.className = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400';
+        renderHistory();
+      });
+
+      searchInput.addEventListener('input', renderHistory);
+
+      logTableBody.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('button[data-edit-log]');
+        if (editBtn) {
+          const log = state.logs.find(l => l.id === editBtn.dataset.editLog);
+          if (!log) return;
+          activePartId = log.partId;
+          renderAll();
+          openPointActionModal(log.pointId, 'log', log.id);
+          return;
+        }
+        const delBtn = e.target.closest('button[data-delete-log]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteLog;
+          deleteModalMessage.textContent = 'Permanently delete this shim adjustment record?';
+          pendingDeleteAction = () => {
+            state.logs = state.logs.filter(l => l.id !== id);
+            saveState();
+            renderPictureCards();
+            renderHistory();
+            showToast('Record deleted.');
+          };
+          deleteModal.classList.remove('hidden');
+        }
+      });
+
+      // Delete Confirmation Modal
+      cancelDeleteBtn.addEventListener('click', () => { pendingDeleteAction = null; deleteModal.classList.add('hidden'); });
       confirmDeleteBtn.addEventListener('click', () => {
         if (pendingDeleteAction) pendingDeleteAction();
         pendingDeleteAction = null;
         deleteModal.classList.add('hidden');
       });
 
-      // Export to Excel (.xlsx with CSV fallback)
+      // Export to Excel
       exportExcelBtn.addEventListener('click', () => {
         const model = getActiveModel();
         const modelLogs = state.logs
           .filter(l => l.modelId === model.id)
           .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
 
-        if (modelLogs.length === 0) {
-          showToast('No records to export for this model.');
-          return;
-        }
+        if (modelLogs.length === 0) { showToast('No records to export for this model.'); return; }
 
         const rows = modelLogs.map((l, idx) => ({
           'No.': idx + 1,
           'Date & Time': formatDisplayDateTime(l.dateTime),
           'Model': model.name,
-          'Cell / Line': l.cell,
-          'Jig Part No.': l.partNo,
+          'Cell': l.cell,
+          'Part No.': l.partNo,
           'Part Name': l.partName,
-          'Point / LOC ID': l.pointName,
-          'Component Type': l.pointType,
+          'Point ID': l.pointName,
+          'Category': l.pointType,
           'Axis / Dir': l.axisDir || '-',
           'Nominal (mm)': Number(l.nominalValue ?? 3.00),
-          'Shim Before (mm)': Number(l.beforeValue),
-          'Shim After (mm)': Number(l.afterValue),
-          'Shim Diff (mm)': Number(l.diff),
+          'Before (mm)': Number(l.beforeValue),
+          'After (mm)': Number(l.afterValue),
+          'Diff (mm)': Number(l.diff),
           'Reason': l.reason,
           'Operator / Engineer': l.operatorName
         }));
@@ -1602,12 +1738,12 @@
           const ws = XLSX.utils.json_to_sheet(rows);
           ws['!cols'] = [
             { wch: 5 }, { wch: 19 }, { wch: 14 }, { wch: 10 },
-            { wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 14 },
-            { wch: 11 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
-            { wch: 15 }, { wch: 24 }, { wch: 20 }
+            { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 12 },
+            { wch: 11 }, { wch: 13 }, { wch: 13 }, { wch: 13 },
+            { wch: 12 }, { wch: 24 }, { wch: 20 }
           ];
           const wb = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, ws, 'Shim Adjustments');
+          XLSX.utils.book_append_sheet(wb, ws, 'Jig Adjustments');
           XLSX.writeFile(wb, `Jig_Adjustment_Record_${safeModel}_${dateStamp}.xlsx`);
           showToast('Exported to Excel (.xlsx).');
           return;
@@ -1631,7 +1767,6 @@
       // Init
       initTheme();
       loadState();
-      dateTimeInput.value = getLocalDateTimeString();
       renderAll();
     })();
   </script>
