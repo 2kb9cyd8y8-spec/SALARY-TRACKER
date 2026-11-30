@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jig Adjustment Tracking System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Prevent iOS Safari zoom on input focus */
+    input, select, textarea {
+      font-size: 16px;
+    }
+    @media (min-width: 768px) {
+      input, select, textarea {
+        font-size: 0.875rem;
+      }
+    }
+    /* Crisp beveled card style */
+    .bevel-card {
+      box-shadow: 0 2px 0 0 rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+    }
+    .dark .bevel-card {
+      box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.45), 0 4px 14px -2px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 antialiased">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b-2 border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0 border-2 border-brand-700 shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
+            Jig Adjustment Tracking System
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+            Production Tooling &amp; Dimensional Adjustment Log
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Theme Toggle -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          title="Toggle Light/Dark Mode"
+          class="p-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+        >
+          <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+
+        <!-- Prominent Export to Excel Button -->
+        <button
+          id="exportExcelBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-semibold border-2 border-emerald-700 shadow-sm transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Export to Excel</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column (Top on Mobile): Data Input Form -->
+      <section class="lg:col-span-4">
+        <div id="formCard" class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-5 transition-colors">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h2 id="formTitle" class="text-base font-bold text-slate-900 dark:text-white">
+                Log New Adjustment
+              </h2>
+              <p id="formSubtitle" class="text-xs text-slate-500 dark:text-slate-400">
+                Record jig modification details below
+              </p>
+            </div>
+            <span id="editBadge" class="hidden px-2.5 py-1 text-xs font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+              EDITING
+            </span>
+          </div>
+
+          <form id="adjustmentForm" class="space-y-4">
+            <input type="hidden" id="editId" value="" />
+
+            <!-- Date & Time -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="dateTime" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  Date &amp; Time <span class="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  id="setNowBtn"
+                  class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline"
+                >
+                  Set to Now
+                </button>
+              </div>
+              <input
+                type="datetime-local"
+                id="dateTime"
+                required
+                class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 dark:focus:border-brand-400 transition"
+              />
+            </div>
+
+            <!-- Jig Part No & Part Name -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+              <div>
+                <label for="jigPartNo" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">
+                  Jig Part No. <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="jigPartNo"
+                  placeholder="e.g. 61203-BZ120"
+                  required
+                  list="partNoSuggestions"
+                  class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+                />
+                <datalist id="partNoSuggestions"></datalist>
+              </div>
+              <div>
+                <label for="partName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">
+                  Part Name <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="partName"
+                  placeholder="e.g. Rear Pillar RH"
+                  required
+                  list="partNameSuggestions"
+                  class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+                />
+                <datalist id="partNameSuggestions"></datalist>
+              </div>
+            </div>
+
+            <!-- Cell / Line -->
+            <div>
+              <label for="cellLine" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">
+                Cell / Line <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="cellLine"
+                placeholder="e.g. Line A / Cell B"
+                required
+                list="cellLinePresets"
+                class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+              />
+              <datalist id="cellLinePresets">
+                <option value="Line A / Cell A"></option>
+                <option value="Line A / Cell B"></option>
+                <option value="Line B / Cell A"></option>
+                <option value="Line B / Cell B"></option>
+                <option value="Line C / Cell A"></option>
+                <option value="Line D / Cell A"></option>
+                <option value="Line E"></option>
+                <option value="Line F"></option>
+                <option value="Line G"></option>
+                <option value="Line H"></option>
+              </datalist>
+            </div>
+
+            <!-- Before & After Values -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="beforeValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">
+                  Before Value <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="beforeValue"
+                  placeholder="e.g. +1.2 mm"
+                  required
+                  class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+                />
+              </div>
+              <div>
+                <label for="afterValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">
+                  After Value <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="afterValue"
+                  placeholder="e.g. +0.2 mm"
+                  required
+                  class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Reason for Adjustment -->
+            <div>
+              <label for="reasonSelect" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">
+                Reason for Adjustment <span class="text-rose-500">*</span>
+              </label>
+              <select
+                id="reasonSelect"
+                required
+                class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition"
+              >
+                <option value="Wear &amp; Tear">Wear &amp; Tear</option>
+                <option value="Preventive Maintenance (PM)">Preventive Maintenance (PM)</option>
+                <option value="Quality Defect">Quality Defect</option>
+                <option value="Dimensional Drift">Dimensional Drift</option>
+                <option value="Trial / Model Setup">Trial / Model Setup</option>
+                <option value="Clamp / Pin Replacement">Clamp / Pin Replacement</option>
+                <option value="Other">Other (Specify)</option>
+              </select>
+              <input
+                type="text"
+                id="customReason"
+                placeholder="Specify adjustment reason..."
+                class="hidden mt-2 w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+              />
+            </div>
+
+            <!-- Operator / Engineer Name -->
+            <div>
+              <label for="operatorName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">
+                Operator / Engineer Name <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="operatorName"
+                placeholder="Enter full name or ID"
+                required
+                list="operatorSuggestions"
+                class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+              />
+              <datalist id="operatorSuggestions"></datalist>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-2 flex items-center gap-2">
+              <button
+                type="submit"
+                id="submitBtn"
+                class="flex-1 py-2.5 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 active:bg-brand-900 text-white font-semibold text-sm border-2 border-brand-700 shadow-sm transition"
+              >
+                Save Adjustment
+              </button>
+              <button
+                type="button"
+                id="cancelEditBtn"
+                class="hidden py-2.5 px-4 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm border-2 border-slate-300 dark:border-slate-700 transition"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right Column (Bottom on Mobile): Summary Counters & History Log Table -->
+      <section class="lg:col-span-8 space-y-5">
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Adjustments Today
+            </p>
+            <p id="todayCount" class="mt-1 text-2xl sm:text-3xl font-extrabold text-brand-600 dark:text-brand-400">
+              0
+            </p>
+          </div>
+          <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Total Logged
+            </p>
+            <p id="totalCount" class="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              0
+            </p>
+          </div>
+          <div class="bevel-card col-span-2 sm:col-span-1 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Latest Line / Cell
+            </p>
+            <p id="latestLine" class="mt-1 text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 truncate">
+              —
+            </p>
+          </div>
+        </div>
+
+        <!-- History Log Card -->
+        <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <!-- Table Header Bar -->
+          <div class="p-4 border-b-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                Adjustment History Log
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Newest entries appear at the top
+              </p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Search part, line, reason..."
+                class="w-full pl-9 pr-3 py-1.5 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition"
+              />
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Responsive Scrollable Table -->
+          <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b-2 border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th class="py-3 px-4 font-bold whitespace-nowrap">Date &amp; Time</th>
+                  <th class="py-3 px-4 font-bold whitespace-nowrap">Jig Part No. / Name</th>
+                  <th class="py-3 px-4 font-bold whitespace-nowrap">Cell / Line</th>
+                  <th class="py-3 px-4 font-bold whitespace-nowrap">Before &rarr; After</th>
+                  <th class="py-3 px-4 font-bold whitespace-nowrap">Reason</th>
+                  <th class="py-3 px-4 font-bold whitespace-nowrap">Operator</th>
+                  <th class="py-3 px-4 font-bold text-right whitespace-nowrap">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                <!-- Populated by JavaScript -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="hidden py-12 px-4 text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
+            </svg>
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">No adjustment records found</p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Use the form to log your first jig adjustment.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5">
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">Confirm Deletion</h3>
+      <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        Are you sure you want to permanently delete this adjustment record? This action cannot be undone.
+      </p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button
+          id="cancelDeleteBtn"
+          type="button"
+          class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700 transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmDeleteBtn"
+          type="button"
+          class="px-4 py-2 rounded-lg text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white border-2 border-rose-700 transition"
+        >
+          Delete Record
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold shadow-lg border border-slate-700 dark:border-slate-300 transition-opacity">
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'jig_adjustment_logs_v1';
+      const THEME_KEY = 'jig_tracker_theme';
+
+      // DOM Elements
+      const form = document.getElementById('adjustmentForm');
+      const formCard = document.getElementById('formCard');
+      const formTitle = document.getElementById('formTitle');
+      const formSubtitle = document.getElementById('formSubtitle');
+      const editBadge = document.getElementById('editBadge');
+      const editIdInput = document.getElementById('editId');
+      const submitBtn = document.getElementById('submitBtn');
+      const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+      const dateTimeInput = document.getElementById('dateTime');
+      const setNowBtn = document.getElementById('setNowBtn');
+      const jigPartNoInput = document.getElementById('jigPartNo');
+      const partNameInput = document.getElementById('partName');
+      const cellLineInput = document.getElementById('cellLine');
+      const beforeValueInput = document.getElementById('beforeValue');
+      const afterValueInput = document.getElementById('afterValue');
+      const reasonSelect = document.getElementById('reasonSelect');
+      const customReasonInput = document.getElementById('customReason');
+      const operatorNameInput = document.getElementById('operatorName');
+
+      const logTableBody = document.getElementById('logTableBody');
+      const emptyState = document.getElementById('emptyState');
+      const searchInput = document.getElementById('searchInput');
+      const todayCountEl = document.getElementById('todayCount');
+      const totalCountEl = document.getElementById('totalCount');
+      const latestLineEl = document.getElementById('latestLine');
+
+      const exportExcelBtn = document.getElementById('exportExcelBtn');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const sunIcon = document.getElementById('sunIcon');
+      const moonIcon = document.getElementById('moonIcon');
+
+      const deleteModal = document.getElementById('deleteModal');
+      const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+      const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+      const toastEl = document.getElementById('toast');
+
+      let logs = [];
+      let pendingDeleteId = null;
+      let toastTimer = null;
+
+      // Utility: Format local Date to YYYY-MM-DDTHH:mm for datetime-local input
+      function getLocalDateTimeString(date = new Date()) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      }
+
+      // Utility: Format ISO/datetime-local string for readable display
+      function formatDisplayDateTime(dtStr) {
+        if (!dtStr) return '—';
+        const d = new Date(dtStr);
+        if (isNaN(d.getTime())) return dtStr;
+        return d.toLocaleString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+      }
+
+      // Utility: Escape HTML to safely render user input
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Toast helper
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2600);
+      }
+
+      // Theme management
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = saved ? saved === 'dark' : prefersDark;
+        applyTheme(isDark);
+      }
+
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.classList.toggle('light', !isDark);
+        sunIcon.classList.toggle('hidden', !isDark);
+        moonIcon.classList.toggle('hidden', isDark);
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        applyTheme(!isDark);
+      });
+
+      // LocalStorage persistence
+      function loadLogs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          logs = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(logs)) logs = [];
+        } catch (e) {
+          logs = [];
+        }
+      }
+
+      function saveLogs() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+      }
+
+      // Populate autocomplete datalists from past entries
+      function updateSuggestions() {
+        const fillDatalist = (id, values) => {
+          const dl = document.getElementById(id);
+          const unique = [...new Set(values.filter(Boolean))];
+          dl.innerHTML = unique.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+        };
+        fillDatalist('partNoSuggestions', logs.map(l => l.jigPartNo));
+        fillDatalist('partNameSuggestions', logs.map(l => l.partName));
+        fillDatalist('operatorSuggestions', logs.map(l => l.operatorName));
+      }
+
+      // Render summary metrics and history table
+      function render() {
+        // Sort newest first by dateTime, then by createdAt
+        const sorted = [...logs].sort((a, b) => {
+          const tDiff = new Date(b.dateTime) - new Date(a.dateTime);
+          if (!isNaN(tDiff) && tDiff !== 0) return tDiff;
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+        // Summary counters
+        const todayPrefix = getLocalDateTimeString(new Date()).slice(0, 10);
+        const todayCount = sorted.filter(l => (l.dateTime || '').startsWith(todayPrefix)).length;
+        todayCountEl.textContent = todayCount;
+        totalCountEl.textContent = sorted.length;
+        latestLineEl.textContent = sorted.length > 0 ? sorted[0].cellLine : '—';
+
+        // Filter by search query
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = q
+          ? sorted.filter(l =>
+              [l.jigPartNo, l.partName, l.cellLine, l.beforeValue, l.afterValue, l.reason, l.operatorName]
+                .some(val => String(val || '').toLowerCase().includes(q))
+            )
+          : sorted;
+
+        if (filtered.length === 0) {
+          logTableBody.innerHTML = '';
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+          logTableBody.innerHTML = filtered.map(item => `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+              <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 dark:text-slate-300">
+                ${escapeHtml(formatDisplayDateTime(item.dateTime))}
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(item.jigPartNo)}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(item.partName)}</div>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                  ${escapeHtml(item.cellLine)}
+                </span>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <div class="flex items-center gap-1.5 text-xs font-mono">
+                  <span class="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">${escapeHtml(item.beforeValue)}</span>
+                  <span class="text-slate-400">&rarr;</span>
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold">${escapeHtml(item.afterValue)}</span>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-xs font-medium text-slate-700 dark:text-slate-300">
+                ${escapeHtml(item.reason)}
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300">
+                ${escapeHtml(item.operatorName)}
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-action="edit"
+                    data-id="${escapeHtml(item.id)}"
+                    class="px-2.5 py-1 rounded-md text-xs font-semibold bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/40 dark:hover:bg-brand-900/70 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 transition"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete"
+                    data-id="${escapeHtml(item.id)}"
+                    class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        updateSuggestions();
+      }
+
+      // Toggle custom reason input
+      reasonSelect.addEventListener('change', () => {
+        const isOther = reasonSelect.value === 'Other';
+        customReasonInput.classList.toggle('hidden', !isOther);
+        customReasonInput.required = isOther;
+        if (isOther) customReasonInput.focus();
+      });
+
+      // Set current timestamp
+      setNowBtn.addEventListener('click', () => {
+        dateTimeInput.value = getLocalDateTimeString();
+      });
+
+      // Reset form to Create mode
+      function resetForm() {
+        form.reset();
+        editIdInput.value = '';
+        dateTimeInput.value = getLocalDateTimeString();
+        customReasonInput.classList.add('hidden');
+        customReasonInput.required = false;
+
+        formTitle.textContent = 'Log New Adjustment';
+        formSubtitle.textContent = 'Record jig modification details below';
+        editBadge.classList.add('hidden');
+        submitBtn.textContent = 'Save Adjustment';
+        cancelEditBtn.classList.add('hidden');
+        formCard.classList.remove('border-amber-400', 'dark:border-amber-500');
+      }
+
+      // Enter Edit mode
+      function startEdit(id) {
+        const item = logs.find(l => l.id === id);
+        if (!item) return;
+
+        editIdInput.value = item.id;
+        dateTimeInput.value = item.dateTime || getLocalDateTimeString();
+        jigPartNoInput.value = item.jigPartNo || '';
+        partNameInput.value = item.partName || '';
+        cellLineInput.value = item.cellLine || '';
+        beforeValueInput.value = item.beforeValue || '';
+        afterValueInput.value = item.afterValue || '';
+        operatorNameInput.value = item.operatorName || '';
+
+        const standardReasons = Array.from(reasonSelect.options).map(o => o.value);
+        if (standardReasons.includes(item.reason) && item.reason !== 'Other') {
+          reasonSelect.value = item.reason;
+          customReasonInput.classList.add('hidden');
+          customReasonInput.required = false;
+          customReasonInput.value = '';
+        } else {
+          reasonSelect.value = 'Other';
+          customReasonInput.classList.remove('hidden');
+          customReasonInput.required = true;
+          customReasonInput.value = item.reason || '';
+        }
+
+        formTitle.textContent = 'Edit Adjustment Record';
+        formSubtitle.textContent = 'Update fields and save your changes';
+        editBadge.classList.remove('hidden');
+        submitBtn.textContent = 'Update Record';
+        cancelEditBtn.classList.remove('hidden');
+        formCard.classList.add('border-amber-400', 'dark:border-amber-500');
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      cancelEditBtn.addEventListener('click', resetForm);
+
+      // Submit handler (Add or Update)
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const reasonValue = reasonSelect.value === 'Other'
+          ? customReasonInput.value.trim()
+          : reasonSelect.value;
+
+        const recordData = {
+          dateTime: dateTimeInput.value,
+          jigPartNo: jigPartNoInput.value.trim(),
+          partName: partNameInput.value.trim(),
+          cellLine: cellLineInput.value.trim(),
+          beforeValue: beforeValueInput.value.trim(),
+          afterValue: afterValueInput.value.trim(),
+          reason: reasonValue,
+          operatorName: operatorNameInput.value.trim()
+        };
+
+        const editingId = editIdInput.value;
+        if (editingId) {
+          const idx = logs.findIndex(l => l.id === editingId);
+          if (idx !== -1) {
+            logs[idx] = { ...logs[idx], ...recordData };
+            showToast('Record updated successfully.');
+          }
+        } else {
+          logs.push({
+            id: 'adj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            createdAt: Date.now(),
+            ...recordData
+          });
+          showToast('Adjustment logged successfully.');
+        }
+
+        saveLogs();
+        render();
+        resetForm();
+      });
+
+      // Table Edit/Delete button delegation
+      logTableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+
+        if (action === 'edit') {
+          startEdit(id);
+        } else if (action === 'delete') {
+          pendingDeleteId = id;
+          deleteModal.classList.remove('hidden');
+        }
+      });
+
+      // Delete modal actions
+      cancelDeleteBtn.addEventListener('click', () => {
+        pendingDeleteId = null;
+        deleteModal.classList.add('hidden');
+      });
+
+      confirmDeleteBtn.addEventListener('click', () => {
+        if (pendingDeleteId) {
+          logs = logs.filter(l => l.id !== pendingDeleteId);
+          if (editIdInput.value === pendingDeleteId) {
+            resetForm();
+          }
+          saveLogs();
+          render();
+          showToast('Record deleted.');
+        }
+        pendingDeleteId = null;
+        deleteModal.classList.add('hidden');
+      });
+
+      deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) {
+          pendingDeleteId = null;
+          deleteModal.classList.add('hidden');
+        }
+      });
+
+      // Search input
+      searchInput.addEventListener('input', render);
+
+      // Export to Excel (.xlsx via SheetJS, with offline .csv fallback)
+      exportExcelBtn.addEventListener('click', () => {
+        if (logs.length === 0) {
+          showToast('No records to export.');
+          return;
+        }
+
+        const sorted = [...logs].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+        const rows = sorted.map((item, idx) => ({
+          'No.': idx + 1,
+          'Date & Time': formatDisplayDateTime(item.dateTime),
+          'Jig Part No.': item.jigPartNo,
+          'Part Name': item.partName,
+          'Cell / Line': item.cellLine,
+          'Before Value': item.beforeValue,
+          'After Value': item.afterValue,
+          'Reason for Adjustment': item.reason,
+          'Operator / Engineer': item.operatorName
+        }));
+
+        const dateStamp = getLocalDateTimeString(new Date()).slice(0, 10);
+
+        // Primary: Clean .xlsx export using SheetJS
+        if (typeof XLSX !== 'undefined') {
+          const worksheet = XLSX.utils.json_to_sheet(rows);
+          worksheet['!cols'] = [
+            { wch: 6 },  // No.
+            { wch: 20 }, // Date & Time
+            { wch: 18 }, // Jig Part No.
+            { wch: 24 }, // Part Name
+            { wch: 16 }, // Cell / Line
+            { wch: 15 }, // Before Value
+            { wch: 15 }, // After Value
+            { wch: 28 }, // Reason
+            { wch: 22 }  // Operator
+          ];
+          const workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, worksheet, 'Jig Adjustments');
+          XLSX.writeFile(workbook, `Jig_Adjustment_Log_${dateStamp}.xlsx`);
+          showToast('Exported to Excel (.xlsx).');
+          return;
+        }
+
+        // Offline Fallback: Clean UTF-8 BOM CSV file
+        const headers = Object.keys(rows[0]);
+        const csvLines = [
+          headers.join(','),
+          ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Jig_Adjustment_Log_${dateStamp}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported to CSV (offline fallback).');
+      });
+
+      // Initialize App
+      initTheme();
+      loadLogs();
+      dateTimeInput.value = getLocalDateTimeString();
+      render();
+    })();
+  </script>
+</body>
+</html>
