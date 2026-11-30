@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jig Adjustment Tracking System</title>
+  <title>JIG ADJUSTMENT RECORD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script>
@@ -58,21 +58,15 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085" />
           </svg>
         </div>
-        <div class="truncate">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
-            Jig Adjustment Tracking System
-          </h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-            Model-Based Visual Shim &amp; Locator Tracker
-          </p>
-        </div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+          JIG ADJUSTMENT RECORD
+        </h1>
       </div>
 
       <!-- Model Selector & Actions -->
       <div class="flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border-2 border-slate-200 dark:border-slate-700">
-          <select id="modelSelect" class="bg-transparent text-sm font-bold text-slate-800 dark:text-white px-2 py-1 focus:outline-none cursor-pointer">
-          </select>
+          <select id="modelSelect" class="bg-transparent text-sm font-bold text-slate-800 dark:text-white px-2 py-1 focus:outline-none cursor-pointer"></select>
           <button id="addModelBtn" type="button" title="Add New Model" class="px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-xs font-bold text-brand-600 dark:text-brand-300 border border-slate-300 dark:border-slate-600 hover:bg-brand-50 dark:hover:bg-slate-600 transition">
             + Model
           </button>
@@ -103,7 +97,12 @@
     <section class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <!-- Cell Filter Tabs -->
-        <div id="cellTabs" class="flex items-center gap-2 flex-wrap"></div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="cellTabs" class="flex items-center gap-2 flex-wrap"></div>
+          <button id="manageCellsBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-600 transition">
+            Manage Cells
+          </button>
+        </div>
 
         <div class="flex items-center gap-2">
           <button id="editJigBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700 transition">
@@ -150,6 +149,22 @@
           <button id="exitPinModeBtn" type="button" class="underline font-bold shrink-0">Done</button>
         </div>
 
+        <!-- Selected Pin Quick Action Bar (Log New or Edit Existing) -->
+        <div id="selectedPinBar" class="hidden px-3 py-2 rounded-lg bg-brand-50 dark:bg-brand-950/50 border-2 border-brand-200 dark:border-brand-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="font-semibold text-brand-900 dark:text-brand-200">
+            Selected: <span id="selectedPinBarName" class="font-extrabold">LOC-01</span>
+            <span id="selectedPinBarHistory" class="ml-1.5 opacity-80"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="editPinLastLogBtn" type="button" class="hidden px-2.5 py-1 rounded-md font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition">
+              Edit Last Log
+            </button>
+            <button id="clearSelectedPinBtn" type="button" class="px-2 py-1 rounded-md font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">
+              Clear
+            </button>
+          </div>
+        </div>
+
         <!-- Interactive Image Canvas -->
         <div id="imageStage" class="relative w-full min-h-[260px] sm:min-h-[340px] rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 overflow-hidden flex items-center justify-center select-none">
           <div id="noImagePlaceholder" class="text-center p-6">
@@ -185,7 +200,7 @@
           <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
             <div>
               <h2 id="formTitle" class="text-base font-bold text-slate-900 dark:text-white">Log Shim Adjustment</h2>
-              <p id="formSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Select a pin on the photo or type a point manually</p>
+              <p id="formSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Tap a pin on the photo or type a point manually</p>
             </div>
             <span id="editBadge" class="hidden px-2.5 py-1 text-xs font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
               EDITING
@@ -221,19 +236,23 @@
               </div>
             </div>
 
-            <!-- Shim Before / After / Diff -->
-            <div class="grid grid-cols-3 gap-2.5">
+            <!-- Nominal / Before / After / Diff -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label for="nominalValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Nominal (mm)</label>
+                <input type="number" step="0.01" id="nominalValue" value="3.00" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:border-brand-500 transition" />
+              </div>
               <div>
                 <label for="beforeValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Before (mm) *</label>
-                <input type="number" step="0.01" id="beforeValue" placeholder="e.g. 1.0" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition" />
+                <input type="number" step="0.01" id="beforeValue" placeholder="3.0" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition" />
               </div>
               <div>
                 <label for="afterValue" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">After (mm) *</label>
-                <input type="number" step="0.01" id="afterValue" placeholder="e.g. 1.5" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition" />
+                <input type="number" step="0.01" id="afterValue" placeholder="3.5" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 transition" />
               </div>
               <div>
                 <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Diff (mm)</label>
-                <div id="liveDiffDisplay" class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 dark:text-slate-400 text-center">
+                <div id="liveDiffDisplay" class="w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 dark:text-slate-400 text-center">
                   0.00
                 </div>
               </div>
@@ -267,6 +286,21 @@
 
             <input type="text" id="customReason" placeholder="Specify adjustment reason..." class="hidden w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
 
+            <!-- Log Photo Upload (Optional) -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Log Photo (Optional)</label>
+              <div class="flex items-center gap-3">
+                <input type="file" id="logPhotoInput" accept="image/*" class="hidden" />
+                <button type="button" id="uploadLogPhotoBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-700 transition">
+                  Upload Log Photo
+                </button>
+                <div id="logPhotoPreviewWrap" class="hidden flex items-center gap-2">
+                  <img id="logPhotoPreviewImg" src="" alt="Log Photo" class="w-10 h-10 object-cover rounded-md border-2 border-slate-300 dark:border-slate-600" />
+                  <button type="button" id="removeLogPhotoBtn" class="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline">Remove</button>
+                </div>
+              </div>
+            </div>
+
             <!-- Operator Name -->
             <div>
               <label for="operatorName" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Operator / Engineer Name *</label>
@@ -288,24 +322,8 @@
       </section>
     </div>
 
-    <!-- Summary Counters & History Table -->
-    <section class="space-y-4">
-      <div class="grid grid-cols-3 gap-3 sm:gap-4">
-        <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4">
-          <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Today</p>
-          <p id="todayCount" class="mt-1 text-2xl sm:text-3xl font-extrabold text-brand-600 dark:text-brand-400">0</p>
-        </div>
-        <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4">
-          <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">This Jig</p>
-          <p id="jigLogCount" class="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0</p>
-        </div>
-        <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4">
-          <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total (Model)</p>
-          <p id="modelLogCount" class="mt-1 text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
-        </div>
-      </div>
-
-      <!-- History Log Card -->
+    <!-- History Table -->
+    <section>
       <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div class="p-4 border-b-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
@@ -324,16 +342,18 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+        <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b-2 border-slate-200 dark:border-slate-700">
               <tr>
                 <th class="py-3 px-4 font-bold whitespace-nowrap">Date &amp; Time</th>
                 <th class="py-3 px-4 font-bold whitespace-nowrap">Cell &amp; Jig</th>
                 <th class="py-3 px-4 font-bold whitespace-nowrap">Point / Type</th>
+                <th class="py-3 px-4 font-bold whitespace-nowrap">Nominal</th>
                 <th class="py-3 px-4 font-bold whitespace-nowrap">Before &rarr; After</th>
                 <th class="py-3 px-4 font-bold whitespace-nowrap">Diff (mm)</th>
                 <th class="py-3 px-4 font-bold whitespace-nowrap">Reason</th>
+                <th class="py-3 px-4 font-bold whitespace-nowrap">Photo</th>
                 <th class="py-3 px-4 font-bold whitespace-nowrap">Operator</th>
                 <th class="py-3 px-4 font-bold text-right whitespace-nowrap">Actions</th>
               </tr>
@@ -349,6 +369,33 @@
       </div>
     </section>
   </main>
+
+  <!-- Modal: Manage Cells (Add / Rename / Delete) -->
+  <div id="cellModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Manage Cells</h3>
+        <button id="closeCellModalBtn" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold leading-none">&times;</button>
+      </div>
+
+      <!-- Add New Cell -->
+      <div class="flex items-center gap-2">
+        <input type="text" id="newCellNameInput" placeholder="New cell name (e.g. Cell D)" class="flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+        <button id="addNewCellBtn" type="button" class="px-3.5 py-2 rounded-lg text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 shrink-0">
+          + Add
+        </button>
+      </div>
+
+      <!-- Existing Cells List -->
+      <div id="cellManagerList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+      <div class="flex justify-end pt-1">
+        <button id="doneCellModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: Add Pin on Image -->
   <div id="pinModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
@@ -390,12 +437,7 @@
         </div>
         <div>
           <label for="modalJigCell" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Cell / Line *</label>
-          <input type="text" id="modalJigCell" placeholder="e.g. Cell A, Cell B, Cell C" list="cellOptionsList" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
-          <datalist id="cellOptionsList">
-            <option value="Cell A"></option>
-            <option value="Cell B"></option>
-            <option value="Cell C"></option>
-          </datalist>
+          <select id="modalJigCell" class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"></select>
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
@@ -418,6 +460,14 @@
         <button id="cancelModelModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-slate-200 dark:border-slate-700">Cancel</button>
         <button id="saveModelModalBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Create Model</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Photo Lightbox -->
+  <div id="photoLightbox" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="relative max-w-2xl w-full bg-white dark:bg-slate-900 rounded-xl p-3 border-2 border-slate-700">
+      <button id="closeLightboxBtn" type="button" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-rose-600 text-white font-bold shadow-lg flex items-center justify-center">&times;</button>
+      <img id="lightboxImg" src="" alt="Log Photo Full View" class="w-full max-h-[80vh] object-contain rounded-lg" />
     </div>
   </div>
 
@@ -457,7 +507,12 @@
       let state = {
         activeModelId: 'm_default',
         models: [
-          { id: 'm_default', name: 'Model D01D', jigs: createDefaultJigs() }
+          {
+            id: 'm_default',
+            name: 'Model D01D',
+            cells: ['Cell A', 'Cell B', 'Cell C'],
+            jigs: createDefaultJigs()
+          }
         ],
         logs: []
       };
@@ -467,8 +522,9 @@
       let selectedPinId = null;
       let isPinMode = false;
       let pendingPinCoords = null;
-      let historyFilterMode = 'ALL'; // 'ALL' | 'JIG'
-      let jigModalMode = 'edit'; // 'edit' | 'add'
+      let currentLogPhoto = '';
+      let historyFilterMode = 'ALL';
+      let jigModalMode = 'edit';
       let pendingDeleteAction = null;
       let toastTimer = null;
 
@@ -476,6 +532,7 @@
       const modelSelect = document.getElementById('modelSelect');
       const addModelBtn = document.getElementById('addModelBtn');
       const cellTabs = document.getElementById('cellTabs');
+      const manageCellsBtn = document.getElementById('manageCellsBtn');
       const jigGrid = document.getElementById('jigGrid');
       const editJigBtn = document.getElementById('editJigBtn');
       const addJigBtn = document.getElementById('addJigBtn');
@@ -488,6 +545,11 @@
       const togglePinModeBtn = document.getElementById('togglePinModeBtn');
       const pinModeBanner = document.getElementById('pinModeBanner');
       const exitPinModeBtn = document.getElementById('exitPinModeBtn');
+      const selectedPinBar = document.getElementById('selectedPinBar');
+      const selectedPinBarName = document.getElementById('selectedPinBarName');
+      const selectedPinBarHistory = document.getElementById('selectedPinBarHistory');
+      const editPinLastLogBtn = document.getElementById('editPinLastLogBtn');
+      const clearSelectedPinBtn = document.getElementById('clearSelectedPinBtn');
       const noImagePlaceholder = document.getElementById('noImagePlaceholder');
       const imageWrapper = document.getElementById('imageWrapper');
       const jigPhotoImg = document.getElementById('jigPhotoImg');
@@ -503,19 +565,22 @@
       const setNowBtn = document.getElementById('setNowBtn');
       const pointNameInput = document.getElementById('pointName');
       const pointTypeSelect = document.getElementById('pointType');
+      const nominalValueInput = document.getElementById('nominalValue');
       const beforeValueInput = document.getElementById('beforeValue');
       const afterValueInput = document.getElementById('afterValue');
       const liveDiffDisplay = document.getElementById('liveDiffDisplay');
       const axisDirSelect = document.getElementById('axisDir');
       const reasonSelect = document.getElementById('reasonSelect');
       const customReasonInput = document.getElementById('customReason');
+      const logPhotoInput = document.getElementById('logPhotoInput');
+      const uploadLogPhotoBtn = document.getElementById('uploadLogPhotoBtn');
+      const logPhotoPreviewWrap = document.getElementById('logPhotoPreviewWrap');
+      const logPhotoPreviewImg = document.getElementById('logPhotoPreviewImg');
+      const removeLogPhotoBtn = document.getElementById('removeLogPhotoBtn');
       const operatorNameInput = document.getElementById('operatorName');
       const submitBtn = document.getElementById('submitBtn');
       const cancelEditBtn = document.getElementById('cancelEditBtn');
 
-      const todayCountEl = document.getElementById('todayCount');
-      const jigLogCountEl = document.getElementById('jigLogCount');
-      const modelLogCountEl = document.getElementById('modelLogCount');
       const filterAllJigsBtn = document.getElementById('filterAllJigsBtn');
       const filterThisJigBtn = document.getElementById('filterThisJigBtn');
       const searchInput = document.getElementById('searchInput');
@@ -529,6 +594,13 @@
       const toastEl = document.getElementById('toast');
 
       // Modals
+      const cellModal = document.getElementById('cellModal');
+      const closeCellModalBtn = document.getElementById('closeCellModalBtn');
+      const doneCellModalBtn = document.getElementById('doneCellModalBtn');
+      const newCellNameInput = document.getElementById('newCellNameInput');
+      const addNewCellBtn = document.getElementById('addNewCellBtn');
+      const cellManagerList = document.getElementById('cellManagerList');
+
       const pinModal = document.getElementById('pinModal');
       const newPinLabel = document.getElementById('newPinLabel');
       const newPinType = document.getElementById('newPinType');
@@ -548,6 +620,10 @@
       const cancelModelModalBtn = document.getElementById('cancelModelModalBtn');
       const saveModelModalBtn = document.getElementById('saveModelModalBtn');
 
+      const photoLightbox = document.getElementById('photoLightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+
       const deleteModal = document.getElementById('deleteModal');
       const deleteModalMessage = document.getElementById('deleteModalMessage');
       const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
@@ -555,7 +631,12 @@
 
       // Helpers
       function getActiveModel() {
-        return state.models.find(m => m.id === state.activeModelId) || state.models[0];
+        const m = state.models.find(x => x.id === state.activeModelId) || state.models[0];
+        if (!Array.isArray(m.cells) || m.cells.length === 0) {
+          m.cells = [...new Set(m.jigs.map(j => j.cell))];
+          if (m.cells.length === 0) m.cells = ['Cell A'];
+        }
+        return m;
       }
 
       function getActiveJig() {
@@ -593,11 +674,33 @@
         toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
       }
 
+      function compressImageFile(file, maxDim, quality, callback) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            callback(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
-          showToast('Storage full! Try using smaller photos.');
+          showToast('Storage full! Try removing old photos.');
         }
       }
 
@@ -642,18 +745,18 @@
         const a = parseFloat(afterValueInput.value);
         if (isNaN(b) || isNaN(a)) {
           liveDiffDisplay.textContent = '0.00';
-          liveDiffDisplay.className = 'w-full px-2.5 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 dark:text-slate-400 text-center';
+          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-500 dark:text-slate-400 text-center';
           return;
         }
         const diff = a - b;
         const formatted = (diff > 0 ? '+' : '') + diff.toFixed(2);
         liveDiffDisplay.textContent = formatted;
         if (diff > 0) {
-          liveDiffDisplay.className = 'w-full px-2.5 py-2 rounded-lg border-2 border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-sm font-mono font-bold text-emerald-700 dark:text-emerald-300 text-center';
+          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-sm font-mono font-bold text-emerald-700 dark:text-emerald-300 text-center';
         } else if (diff < 0) {
-          liveDiffDisplay.className = 'w-full px-2.5 py-2 rounded-lg border-2 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/50 text-sm font-mono font-bold text-rose-700 dark:text-rose-300 text-center';
+          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/50 text-sm font-mono font-bold text-rose-700 dark:text-rose-300 text-center';
         } else {
-          liveDiffDisplay.className = 'w-full px-2.5 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-600 dark:text-slate-300 text-center';
+          liveDiffDisplay.className = 'w-full px-2 py-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-sm font-mono font-bold text-slate-600 dark:text-slate-300 text-center';
         }
       }
 
@@ -677,7 +780,7 @@
       // Render Cell Tabs & Jig Grid
       function renderNavigation() {
         const model = getActiveModel();
-        const cells = [...new Set(model.jigs.map(j => j.cell))];
+        const cells = model.cells;
         if (activeCellFilter !== 'ALL' && !cells.includes(activeCellFilter)) {
           activeCellFilter = 'ALL';
         }
@@ -702,6 +805,11 @@
         if (!visibleJigs.some(j => j.id === activeJigId) && visibleJigs.length > 0) {
           activeJigId = visibleJigs[0].id;
           selectedPinId = null;
+        }
+
+        if (visibleJigs.length === 0) {
+          jigGrid.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-slate-400">No jigs in this cell. Click "+ Add Jig" to add one.</div>`;
+          return;
         }
 
         jigGrid.innerHTML = visibleJigs.map(j => {
@@ -738,12 +846,12 @@
           imageWrapper.classList.remove('hidden');
           jigPhotoImg.src = jig.image;
         } else {
-          noImagePlaceholder.classList.remove('hidden');
+          noImagePlaceholder.classList.add('hidden');
           imageWrapper.classList.add('hidden');
+          noImagePlaceholder.classList.remove('hidden');
           jigPhotoImg.src = '';
         }
 
-        // Render pins on image
         const pins = jig.pins || [];
         pinsLayer.innerHTML = pins.map(pin => {
           const isSelected = pin.id === selectedPinId;
@@ -761,7 +869,28 @@
           `;
         }).join('');
 
-        // Render pin chips below image
+        // Selected Pin Bar (Quick Edit Last Log for that Pin)
+        const activePin = pins.find(p => p.id === selectedPinId);
+        if (activePin) {
+          selectedPinBar.classList.remove('hidden');
+          selectedPinBarName.textContent = `${activePin.label} (${activePin.type})`;
+          const pinLogs = state.logs
+            .filter(l => l.jigId === jig.id && l.pointName === activePin.label)
+            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+          if (pinLogs.length > 0) {
+            const last = pinLogs[0];
+            selectedPinBarHistory.textContent = `• Last: ${last.beforeValue} → ${last.afterValue} mm (${last.diff} mm)`;
+            editPinLastLogBtn.classList.remove('hidden');
+            editPinLastLogBtn.dataset.logId = last.id;
+          } else {
+            selectedPinBarHistory.textContent = '• No logs yet';
+            editPinLastLogBtn.classList.add('hidden');
+            delete editPinLastLogBtn.dataset.logId;
+          }
+        } else {
+          selectedPinBar.classList.add('hidden');
+        }
+
         if (pins.length === 0) {
           pinChipsContainer.innerHTML = `<span class="text-xs text-slate-400">No pins marked yet. Upload a photo and enable "Add Pin Mode" to mark LOC/Clamper/Datum Pins.</span>`;
         } else {
@@ -784,7 +913,6 @@
           }).join('');
         }
 
-        // Pin mode cursor
         imageWrapper.style.cursor = isPinMode ? 'crosshair' : 'default';
       }
 
@@ -800,22 +928,92 @@
         beforeValueInput.focus();
       }
 
-      // Render History Table & Summary
+      clearSelectedPinBtn.addEventListener('click', () => {
+        selectedPinId = null;
+        renderVisualJig();
+      });
+
+      editPinLastLogBtn.addEventListener('click', () => {
+        const logId = editPinLastLogBtn.dataset.logId;
+        if (logId) loadLogIntoForm(logId);
+      });
+
+      // Load a log into the form for editing
+      function loadLogIntoForm(logId) {
+        const item = state.logs.find(l => l.id === logId);
+        if (!item) return;
+
+        editLogIdInput.value = item.id;
+        dateTimeInput.value = item.dateTime;
+        pointNameInput.value = item.pointName;
+        pointTypeSelect.value = item.pointType;
+        nominalValueInput.value = item.nominalValue ?? '3.00';
+        beforeValueInput.value = item.beforeValue;
+        afterValueInput.value = item.afterValue;
+        axisDirSelect.value = item.axisDir || '-';
+        operatorNameInput.value = item.operatorName;
+
+        currentLogPhoto = item.photo || '';
+        updateLogPhotoPreview();
+
+        const stdReasons = Array.from(reasonSelect.options).map(o => o.value);
+        if (stdReasons.includes(item.reason) && item.reason !== 'Other') {
+          reasonSelect.value = item.reason;
+          customReasonInput.classList.add('hidden');
+          customReasonInput.required = false;
+        } else {
+          reasonSelect.value = 'Other';
+          customReasonInput.classList.remove('hidden');
+          customReasonInput.required = true;
+          customReasonInput.value = item.reason;
+        }
+
+        formTitle.textContent = 'Edit Shim Log';
+        editBadge.classList.remove('hidden');
+        submitBtn.textContent = 'Update Log';
+        cancelEditBtn.classList.remove('hidden');
+        formCard.classList.add('border-amber-400', 'dark:border-amber-500');
+        updateLiveDiff();
+        formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      // Log Photo preview helper
+      function updateLogPhotoPreview() {
+        if (currentLogPhoto) {
+          logPhotoPreviewImg.src = currentLogPhoto;
+          logPhotoPreviewWrap.classList.remove('hidden');
+        } else {
+          logPhotoPreviewImg.src = '';
+          logPhotoPreviewWrap.classList.add('hidden');
+        }
+      }
+
+      uploadLogPhotoBtn.addEventListener('click', () => logPhotoInput.click());
+      logPhotoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 720, 0.7, (dataUrl) => {
+          currentLogPhoto = dataUrl;
+          updateLogPhotoPreview();
+        });
+        logPhotoInput.value = '';
+      });
+
+      removeLogPhotoBtn.addEventListener('click', () => {
+        currentLogPhoto = '';
+        updateLogPhotoPreview();
+      });
+
+      // Render History Table
       function renderHistory() {
         const model = getActiveModel();
         const jig = getActiveJig();
         const modelLogs = state.logs.filter(l => l.modelId === model.id);
 
-        const todayPrefix = getLocalDateTimeString(new Date()).slice(0, 10);
-        todayCountEl.textContent = modelLogs.filter(l => (l.dateTime || '').startsWith(todayPrefix)).length;
-        jigLogCountEl.textContent = modelLogs.filter(l => l.jigId === jig.id).length;
-        modelLogCountEl.textContent = modelLogs.length;
-
-        // Operator autocomplete
         const ops = [...new Set(state.logs.map(l => l.operatorName).filter(Boolean))];
         document.getElementById('operatorSuggestions').innerHTML = ops.map(o => `<option value="${escapeHtml(o)}"></option>`).join('');
 
-        let list = historyFilterMode === 'JIG'
+        let list = historyFilterMode === 'JIG' && jig
           ? modelLogs.filter(l => l.jigId === jig.id)
           : modelLogs;
 
@@ -844,6 +1042,10 @@
               ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800'
               : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
 
+          const photoCell = item.photo
+            ? `<button type="button" data-view-photo="${escapeHtml(item.id)}" class="block"><img src="${item.photo}" alt="Log" class="w-9 h-9 object-cover rounded border border-slate-300 dark:border-slate-600 hover:opacity-80 transition" /></button>`
+            : `<span class="text-xs text-slate-400">—</span>`;
+
           return `
             <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
               <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 dark:text-slate-300">${escapeHtml(formatDisplayDateTime(item.dateTime))}</td>
@@ -855,6 +1057,9 @@
                 <div class="font-bold text-xs text-slate-900 dark:text-white">${escapeHtml(item.pointName)}</div>
                 <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.pointType)}${item.axisDir && item.axisDir !== '-' ? ' • ' + escapeHtml(item.axisDir) : ''}</div>
               </td>
+              <td class="py-3 px-4 whitespace-nowrap font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                ${escapeHtml(item.nominalValue ?? '3.00')} mm
+              </td>
               <td class="py-3 px-4 whitespace-nowrap font-mono text-xs">
                 <span class="text-slate-500 dark:text-slate-400">${escapeHtml(item.beforeValue)}</span>
                 <span class="mx-1 text-slate-400">&rarr;</span>
@@ -864,6 +1069,7 @@
                 <span class="px-2 py-0.5 rounded font-mono text-xs font-bold border ${diffCls}">${escapeHtml(item.diff)} mm</span>
               </td>
               <td class="py-3 px-4 text-xs text-slate-700 dark:text-slate-300">${escapeHtml(item.reason)}</td>
+              <td class="py-3 px-4 whitespace-nowrap">${photoCell}</td>
               <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(item.operatorName)}</td>
               <td class="py-3 px-4 whitespace-nowrap text-right">
                 <div class="inline-flex items-center gap-1.5">
@@ -882,6 +1088,98 @@
         renderVisualJig();
         renderHistory();
       }
+
+      // Manage Cells Modal Logic
+      function renderCellManagerList() {
+        const model = getActiveModel();
+        cellManagerList.innerHTML = model.cells.map((cell, idx) => {
+          const jigCount = model.jigs.filter(j => j.cell === cell).length;
+          return `
+            <div class="flex items-center gap-2 p-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+              <input type="text" data-cell-input="${idx}" value="${escapeHtml(cell)}" class="flex-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-brand-500" />
+              <span class="text-[11px] text-slate-400 shrink-0">${jigCount} jig</span>
+              <button type="button" data-rename-cell="${idx}" class="px-2 py-1 rounded text-xs font-bold bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">Save</button>
+              <button type="button" data-delete-cell="${idx}" class="px-2 py-1 rounded text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">Del</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      manageCellsBtn.addEventListener('click', () => {
+        newCellNameInput.value = '';
+        renderCellManagerList();
+        cellModal.classList.remove('hidden');
+      });
+
+      closeCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
+      doneCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
+
+      addNewCellBtn.addEventListener('click', () => {
+        const name = newCellNameInput.value.trim();
+        if (!name) return;
+        const model = getActiveModel();
+        if (model.cells.includes(name)) {
+          showToast('Cell already exists.');
+          return;
+        }
+        model.cells.push(name);
+        newCellNameInput.value = '';
+        saveState();
+        renderCellManagerList();
+        renderAll();
+        showToast(`Cell "${name}" added.`);
+      });
+
+      cellManagerList.addEventListener('click', (e) => {
+        const renameBtn = e.target.closest('button[data-rename-cell]');
+        if (renameBtn) {
+          const idx = Number(renameBtn.dataset.renameCell);
+          const input = cellManagerList.querySelector(`input[data-cell-input="${idx}"]`);
+          const newName = input.value.trim();
+          const model = getActiveModel();
+          const oldName = model.cells[idx];
+          if (!newName || newName === oldName) return;
+          if (model.cells.includes(newName)) {
+            showToast('Cell name already exists.');
+            return;
+          }
+          model.cells[idx] = newName;
+          model.jigs.forEach(j => { if (j.cell === oldName) j.cell = newName; });
+          state.logs.forEach(l => { if (l.modelId === model.id && l.cell === oldName) l.cell = newName; });
+          if (activeCellFilter === oldName) activeCellFilter = newName;
+          saveState();
+          renderCellManagerList();
+          renderAll();
+          showToast(`Renamed to "${newName}".`);
+          return;
+        }
+
+        const delBtn = e.target.closest('button[data-delete-cell]');
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.deleteCell);
+          const model = getActiveModel();
+          if (model.cells.length <= 1) {
+            showToast('At least one cell is required.');
+            return;
+          }
+          const cellName = model.cells[idx];
+          const jigsInCell = model.jigs.filter(j => j.cell === cellName).length;
+          deleteModalMessage.textContent = jigsInCell > 0
+            ? `Delete "${cellName}"? Its ${jigsInCell} jig(s) will be moved to "${model.cells[idx === 0 ? 1 : 0]}".`
+            : `Delete "${cellName}"?`;
+          pendingDeleteAction = () => {
+            const fallbackCell = model.cells[idx === 0 ? 1 : 0];
+            model.jigs.forEach(j => { if (j.cell === cellName) j.cell = fallbackCell; });
+            model.cells.splice(idx, 1);
+            if (activeCellFilter === cellName) activeCellFilter = 'ALL';
+            saveState();
+            renderCellManagerList();
+            renderAll();
+            showToast(`Cell "${cellName}" deleted.`);
+          };
+          deleteModal.classList.remove('hidden');
+        }
+      });
 
       // Event: Model Change
       modelSelect.addEventListener('change', () => {
@@ -913,36 +1211,18 @@
         renderAll();
       });
 
-      // Image Upload with Canvas Compression (keeps LocalStorage lightweight)
+      // Jig Photo Upload
       uploadPhotoBtn.addEventListener('click', () => jigImageInput.click());
       jigImageInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 960;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-              else { w = Math.round((w * maxDim) / h); h = maxDim; }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            const compressed = canvas.toDataURL('image/jpeg', 0.72);
-            const jig = getActiveJig();
-            jig.image = compressed;
-            saveState();
-            renderVisualJig();
-            showToast('Jig photo uploaded.');
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+        compressImageFile(file, 960, 0.72, (compressed) => {
+          const jig = getActiveJig();
+          jig.image = compressed;
+          saveState();
+          renderVisualJig();
+          showToast('Jig photo uploaded.');
+        });
         jigImageInput.value = '';
       });
 
@@ -1019,7 +1299,7 @@
         showToast(`Pin "${label}" added.`);
       });
 
-      // Pin Chips Click (Select or Delete)
+      // Pin Chips Click
       pinChipsContainer.addEventListener('click', (e) => {
         const selBtn = e.target.closest('button[data-select-pin]');
         if (selBtn) {
@@ -1043,6 +1323,13 @@
       });
 
       // Edit / Add Jig Modal
+      function populateModalCellDropdown(selectedCell) {
+        const model = getActiveModel();
+        modalJigCell.innerHTML = model.cells.map(c =>
+          `<option value="${escapeHtml(c)}" ${c === selectedCell ? 'selected' : ''}>${escapeHtml(c)}</option>`
+        ).join('');
+      }
+
       editJigBtn.addEventListener('click', () => {
         const jig = getActiveJig();
         if (!jig) return;
@@ -1050,7 +1337,7 @@
         jigModalTitle.textContent = 'Edit Jig Details';
         modalJigPartNo.value = jig.partNo;
         modalJigPartName.value = jig.partName;
-        modalJigCell.value = jig.cell;
+        populateModalCellDropdown(jig.cell);
         jigModal.classList.remove('hidden');
       });
 
@@ -1059,7 +1346,8 @@
         jigModalTitle.textContent = 'Add New Jig';
         modalJigPartNo.value = '';
         modalJigPartName.value = '';
-        modalJigCell.value = activeCellFilter !== 'ALL' ? activeCellFilter : 'Cell A';
+        const model = getActiveModel();
+        populateModalCellDropdown(activeCellFilter !== 'ALL' ? activeCellFilter : model.cells[0]);
         jigModal.classList.remove('hidden');
       });
 
@@ -1068,7 +1356,7 @@
       saveJigModalBtn.addEventListener('click', () => {
         const partNo = modalJigPartNo.value.trim();
         const partName = modalJigPartName.value.trim();
-        const cell = modalJigCell.value.trim();
+        const cell = modalJigCell.value;
         if (!partNo || !partName || !cell) return;
 
         const model = getActiveModel();
@@ -1111,6 +1399,7 @@
         const newModel = {
           id: 'm_' + Date.now(),
           name,
+          cells: ['Cell A', 'Cell B', 'Cell C'],
           jigs: createDefaultJigs()
         };
         state.models.push(newModel);
@@ -1140,6 +1429,9 @@
         form.reset();
         editLogIdInput.value = '';
         dateTimeInput.value = getLocalDateTimeString();
+        nominalValueInput.value = '3.00';
+        currentLogPhoto = '';
+        updateLogPhotoPreview();
         customReasonInput.classList.add('hidden');
         customReasonInput.required = false;
         formTitle.textContent = 'Log Shim Adjustment';
@@ -1156,6 +1448,7 @@
         e.preventDefault();
         const model = getActiveModel();
         const jig = getActiveJig();
+        const nominalVal = parseFloat(nominalValueInput.value);
         const beforeVal = parseFloat(beforeValueInput.value);
         const afterVal = parseFloat(afterValueInput.value);
         const diffVal = afterVal - beforeVal;
@@ -1166,11 +1459,13 @@
           dateTime: dateTimeInput.value,
           pointName: pointNameInput.value.trim(),
           pointType: pointTypeSelect.value,
+          nominalValue: isNaN(nominalVal) ? '3.00' : nominalVal.toFixed(2),
           beforeValue: beforeVal.toFixed(2),
           afterValue: afterVal.toFixed(2),
           diff: diffStr,
           axisDir: axisDirSelect.value,
           reason: reasonVal,
+          photo: currentLogPhoto,
           operatorName: operatorNameInput.value.trim()
         };
 
@@ -1197,6 +1492,7 @@
         }
 
         saveState();
+        renderVisualJig();
         renderHistory();
         resetForm();
       });
@@ -1218,40 +1514,21 @@
 
       searchInput.addEventListener('input', renderHistory);
 
-      // Table Edit / Delete
+      // Table Edit / Delete / View Photo
       logTableBody.addEventListener('click', (e) => {
+        const photoBtn = e.target.closest('button[data-view-photo]');
+        if (photoBtn) {
+          const item = state.logs.find(l => l.id === photoBtn.dataset.viewPhoto);
+          if (item && item.photo) {
+            lightboxImg.src = item.photo;
+            photoLightbox.classList.remove('hidden');
+          }
+          return;
+        }
+
         const editBtn = e.target.closest('button[data-edit-log]');
         if (editBtn) {
-          const item = state.logs.find(l => l.id === editBtn.dataset.editLog);
-          if (!item) return;
-          editLogIdInput.value = item.id;
-          dateTimeInput.value = item.dateTime;
-          pointNameInput.value = item.pointName;
-          pointTypeSelect.value = item.pointType;
-          beforeValueInput.value = item.beforeValue;
-          afterValueInput.value = item.afterValue;
-          axisDirSelect.value = item.axisDir || '-';
-          operatorNameInput.value = item.operatorName;
-
-          const stdReasons = Array.from(reasonSelect.options).map(o => o.value);
-          if (stdReasons.includes(item.reason) && item.reason !== 'Other') {
-            reasonSelect.value = item.reason;
-            customReasonInput.classList.add('hidden');
-            customReasonInput.required = false;
-          } else {
-            reasonSelect.value = 'Other';
-            customReasonInput.classList.remove('hidden');
-            customReasonInput.required = true;
-            customReasonInput.value = item.reason;
-          }
-
-          formTitle.textContent = 'Edit Shim Log';
-          editBadge.classList.remove('hidden');
-          submitBtn.textContent = 'Update Log';
-          cancelEditBtn.classList.remove('hidden');
-          formCard.classList.add('border-amber-400', 'dark:border-amber-500');
-          updateLiveDiff();
-          formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          loadLogIntoForm(editBtn.dataset.editLog);
           return;
         }
 
@@ -1263,11 +1540,17 @@
             state.logs = state.logs.filter(l => l.id !== id);
             if (editLogIdInput.value === id) resetForm();
             saveState();
+            renderVisualJig();
             renderHistory();
             showToast('Record deleted.');
           };
           deleteModal.classList.remove('hidden');
         }
+      });
+
+      closeLightboxBtn.addEventListener('click', () => photoLightbox.classList.add('hidden'));
+      photoLightbox.addEventListener('click', (e) => {
+        if (e.target === photoLightbox) photoLightbox.classList.add('hidden');
       });
 
       // Delete Modal Confirmation
@@ -1304,6 +1587,7 @@
           'Point / LOC ID': l.pointName,
           'Component Type': l.pointType,
           'Axis / Dir': l.axisDir || '-',
+          'Nominal (mm)': Number(l.nominalValue ?? 3.00),
           'Shim Before (mm)': Number(l.beforeValue),
           'Shim After (mm)': Number(l.afterValue),
           'Shim Diff (mm)': Number(l.diff),
@@ -1319,17 +1603,16 @@
           ws['!cols'] = [
             { wch: 5 }, { wch: 19 }, { wch: 14 }, { wch: 10 },
             { wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 14 },
-            { wch: 11 }, { wch: 16 }, { wch: 16 }, { wch: 15 },
-            { wch: 24 }, { wch: 20 }
+            { wch: 11 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
+            { wch: 15 }, { wch: 24 }, { wch: 20 }
           ];
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, 'Shim Adjustments');
-          XLSX.writeFile(wb, `Jig_Shim_Log_${safeModel}_${dateStamp}.xlsx`);
+          XLSX.writeFile(wb, `Jig_Adjustment_Record_${safeModel}_${dateStamp}.xlsx`);
           showToast('Exported to Excel (.xlsx).');
           return;
         }
 
-        // Offline CSV fallback
         const headers = Object.keys(rows[0]);
         const csv = [
           headers.join(','),
@@ -1339,7 +1622,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Jig_Shim_Log_${safeModel}_${dateStamp}.csv`;
+        a.download = `Jig_Adjustment_Record_${safeModel}_${dateStamp}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         showToast('Exported to CSV.');
