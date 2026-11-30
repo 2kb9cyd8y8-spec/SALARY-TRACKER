@@ -2,10 +2,13 @@
 <html lang="en" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>JIG ADJUSTMENT RECORD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- Firebase Realtime Database SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -26,9 +29,19 @@
     };
   </script>
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
     input, select, textarea { font-size: 16px; }
     @media (min-width: 768px) {
       input, select, textarea { font-size: 0.875rem; }
+    }
+    /* Fix iOS Safari datetime-local width overflow */
+    input[type="datetime-local"] {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
     }
     .bevel-card {
       box-shadow: 0 3px 0 0 rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
@@ -44,48 +57,44 @@
       transform: translate(-50%, -50%) scale(1.25);
       z-index: 30;
     }
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 antialiased">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b-2 border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+  <!-- Clean Non-Sticky Header -->
+  <header class="bg-white dark:bg-slate-900 border-b-2 border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0 border-2 border-brand-700 shadow-sm">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085" />
           </svg>
         </div>
-        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
-          JIG ADJUSTMENT RECORD
-        </h1>
-      </div>
-
-      <div class="flex items-center gap-2 flex-wrap">
-        <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border-2 border-slate-200 dark:border-slate-700">
-          <select id="modelSelect" class="bg-transparent text-sm font-bold text-slate-800 dark:text-white px-2 py-1 focus:outline-none cursor-pointer"></select>
-          <button id="addModelBtn" type="button" class="px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-xs font-bold text-brand-600 dark:text-brand-300 border border-slate-300 dark:border-slate-600 hover:bg-brand-50 dark:hover:bg-slate-600 transition">
-            + Model
-          </button>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+            JIG ADJUSTMENT RECORD
+          </h1>
+          <div class="flex items-center gap-2 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <span id="headerModelBadge" class="truncate">Model D01D</span>
+            <span>&bull;</span>
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>Connecting...
+            </span>
+          </div>
         </div>
-
-        <button id="themeToggleBtn" type="button" title="Toggle Light/Dark Mode" class="p-2 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
-          <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-          </svg>
-          <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-          </svg>
-        </button>
-
-        <button id="exportExcelBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-semibold border-2 border-emerald-700 shadow-sm transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-          </svg>
-          <span>Export Excel</span>
-        </button>
       </div>
+
+      <!-- Settings Button Only -->
+      <button id="openSettingsBtn" type="button" title="Settings" class="p-2.5 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -106,14 +115,13 @@
         </button>
       </div>
 
-      <!-- Part Cards Grid -->
       <div id="partGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5"></div>
     </section>
 
-    <!-- Hybrid Workspace: Overview Jig Photo (Left) + Picture Cards by Category (Right) -->
+    <!-- Hybrid Workspace: Dual Overview Jig Photo (Left) + Picture Cards (Right) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- Left: Overview Jig Photo with Compact Circular Pins -->
+      <!-- Left: Dual Photo Overview (Clamped / Empty) + Compact Pins -->
       <section class="lg:col-span-6 bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div class="min-w-0">
@@ -127,7 +135,7 @@
           <div class="flex items-center gap-2">
             <input type="file" id="jigImageInput" accept="image/*" class="hidden" />
             <button id="uploadPhotoBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-700 transition">
-              Upload Jig Photo
+              Upload Photo
             </button>
             <button id="togglePinModeBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition">
               + Pin: OFF
@@ -135,58 +143,80 @@
           </div>
         </div>
 
-        <!-- Pin Layer Filter -->
+        <!-- Option A: Dual Photo View Toggle (Clamped vs Empty) -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-xs font-bold">
+          <button type="button" id="viewClampedBtn" class="py-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">
+            Clamped (With Part)
+          </button>
+          <button type="button" id="viewEmptyBtn" class="py-1.5 rounded-md text-slate-500 dark:text-slate-400">
+            Empty (Jig Only)
+          </button>
+        </div>
+
+        <!-- Pin Layer Filter & Legend (Datum = Red) -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div id="pinLayerTabs" class="inline-flex rounded-lg border-2 border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-bold">
             <button type="button" data-layer="ALL" class="px-2.5 py-1 rounded-md">All</button>
             <button type="button" data-layer="LOC" class="px-2.5 py-1 rounded-md">LOC</button>
             <button type="button" data-layer="Clamper" class="px-2.5 py-1 rounded-md">Clamper</button>
-            <button type="button" data-layer="Datum Pin" class="px-2.5 py-1 rounded-md">Datum Pin</button>
+            <button type="button" data-layer="Datum Pin" class="px-2.5 py-1 rounded-md">Datum</button>
           </div>
           <div class="flex items-center gap-2.5 text-[11px] font-bold">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>L = LOC</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>C = Clamper</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>D = Datum</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>LOC</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Clamper</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>Datum</span>
           </div>
         </div>
 
-        <!-- Pin Mode Hint -->
+        <!-- Pin Mode Banner -->
         <div id="pinModeBanner" class="hidden px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 border-2 border-amber-300 dark:border-amber-700 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
-          <span>Tap on the jig photo to place a compact pin marker.</span>
+          <span>Tap on the photo to place a pin on this view.</span>
           <button id="exitPinModeBtn" type="button" class="underline font-bold shrink-0">Done</button>
         </div>
 
         <!-- Image Stage -->
-        <div class="relative w-full min-h-[260px] sm:min-h-[340px] rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 overflow-hidden flex items-center justify-center select-none">
+        <div class="relative w-full min-h-[250px] sm:min-h-[320px] rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 overflow-hidden flex items-center justify-center select-none">
           <div id="noImagePlaceholder" class="text-center p-6">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mx-auto text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
             </svg>
-            <p class="text-sm font-bold text-slate-600 dark:text-slate-300">No Jig Overview Photo</p>
-            <p class="text-xs text-slate-400 mt-1">Upload the full jig photo to place compact pins, or add Picture Cards on the right.</p>
+            <p id="noImageTitle" class="text-sm font-bold text-slate-600 dark:text-slate-300">No Clamped Photo Uploaded</p>
+            <p class="text-xs text-slate-400 mt-1">Click "Upload Photo" to add this view.</p>
           </div>
           <div id="imageWrapper" class="hidden relative w-full">
-            <img id="jigPhotoImg" src="" alt="Jig Overview" class="w-full h-auto block rounded-lg" />
+            <img id="jigPhotoImg" src="" alt="Jig View" class="w-full h-auto block rounded-lg" />
             <div id="pinsLayer" class="absolute inset-0"></div>
           </div>
         </div>
       </section>
 
-      <!-- Right: Picture Cards by Category (LOC / Clamper / Datum Pin) -->
-      <section class="lg:col-span-6 bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-          <div id="cardCategoryTabs" class="flex items-center gap-1.5 flex-wrap"></div>
-          <button id="addCardBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition">
-            + Add Card
-          </button>
+      <!-- Right: Picture Cards by Category + Mapping After Adjustment -->
+      <section class="lg:col-span-6 space-y-5">
+        <!-- Picture Cards -->
+        <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div id="cardCategoryTabs" class="flex items-center gap-1.5 flex-wrap"></div>
+            <button id="addCardBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 transition">
+              + Add Card
+            </button>
+          </div>
+
+          <div id="pictureCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1"></div>
         </div>
 
-        <p class="text-xs text-slate-500 dark:text-slate-400">
-          Tap any Picture Card (or pin on the jig photo) to log shim, view history, or edit point.
-        </p>
-
-        <!-- Picture Cards Grid -->
-        <div id="pictureCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[430px] overflow-y-auto pr-1"></div>
+        <!-- Mapping After Adjustment Attachment -->
+        <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Mapping After Adjustment</h3>
+            <div class="flex items-center gap-2">
+              <input type="file" id="mappingInput" accept="image/*" class="hidden" />
+              <button id="uploadMappingBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-2 border-slate-300 dark:border-slate-700 transition">
+                + Upload Mapping
+              </button>
+            </div>
+          </div>
+          <div id="mappingList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
       </section>
     </div>
 
@@ -202,7 +232,7 @@
         </div>
 
         <div class="relative w-full sm:w-64">
-          <input type="text" id="searchInput" placeholder="Search part, LOC, operator..." class="w-full pl-9 pr-3 py-1.5 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
+          <input type="text" id="searchInput" placeholder="Search part, LOC, status..." class="w-full pl-9 pr-3 py-1.5 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition" />
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
           </svg>
@@ -218,7 +248,8 @@
               <th class="py-3 px-4 font-bold whitespace-nowrap">Point / Type</th>
               <th class="py-3 px-4 font-bold whitespace-nowrap">Nominal</th>
               <th class="py-3 px-4 font-bold whitespace-nowrap">Before &rarr; After</th>
-              <th class="py-3 px-4 font-bold whitespace-nowrap">Diff (mm)</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Diff</th>
+              <th class="py-3 px-4 font-bold whitespace-nowrap">Status</th>
               <th class="py-3 px-4 font-bold whitespace-nowrap">Reason</th>
               <th class="py-3 px-4 font-bold whitespace-nowrap">Operator</th>
               <th class="py-3 px-4 font-bold text-right whitespace-nowrap">Actions</th>
@@ -230,16 +261,55 @@
 
       <div id="emptyState" class="hidden py-10 px-4 text-center">
         <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">No shim adjustments recorded yet</p>
-        <p class="text-xs text-slate-400 mt-1">Add a Picture Card or Pin, then tap it to log your first adjustment.</p>
+        <p class="text-xs text-slate-400 mt-1">Tap any Picture Card or Pin to log an adjustment.</p>
       </div>
     </section>
   </main>
 
-  <!-- Modal: Point Action (Log Shim / Point History / Edit Point) -->
+  <!-- Modal: Settings (Model Switcher, Add Model, Theme, Export Excel) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-5">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Settings</h3>
+          <button id="closeSettingsBtn" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-2xl font-bold leading-none">&times;</button>
+        </div>
+
+        <!-- Model Selection -->
+        <div class="space-y-2">
+          <label for="modelSelect" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">Active Model</label>
+          <div class="flex items-center gap-2">
+            <select id="modelSelect" class="flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"></select>
+            <button id="addModelBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700 shrink-0">+ New</button>
+          </div>
+        </div>
+
+        <!-- Appearance -->
+        <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border-2 border-slate-200 dark:border-slate-700">
+          <div>
+            <p class="text-sm font-bold text-slate-900 dark:text-white">Appearance</p>
+            <p id="themeModeLabel" class="text-xs text-slate-500 dark:text-slate-400">Light Mode</p>
+          </div>
+          <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-800 dark:text-white border-2 border-slate-300 dark:border-slate-600 transition">
+            Switch Theme
+          </button>
+        </div>
+
+        <!-- Export Excel -->
+        <button id="exportExcelBtn" type="button" class="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold border-2 border-emerald-700 shadow-sm flex items-center justify-center gap-2 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Export Current Model to Excel (.xlsx)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Point Action (Log Shim / History / Edit Card) -->
   <div id="pointActionModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-sm p-4">
     <div class="min-h-full flex items-center justify-center">
-      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-lg w-full p-5 space-y-4">
-        <!-- Modal Header -->
+      <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-lg w-full p-5 space-y-4 overflow-hidden">
         <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div class="flex items-center gap-2.5 min-w-0">
             <span id="paCodeBadge" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0">L1</span>
@@ -251,7 +321,6 @@
           <button id="closePointActionBtn" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-2xl font-bold leading-none">&times;</button>
         </div>
 
-        <!-- Modal Tabs -->
         <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border-2 border-slate-200 dark:border-slate-700 text-xs font-bold">
           <button type="button" id="paTabLogBtn" class="py-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">Log Shim</button>
           <button type="button" id="paTabHistoryBtn" class="py-1.5 rounded-md text-slate-500 dark:text-slate-400">History</button>
@@ -267,12 +336,12 @@
             <button type="button" id="cancelEditLogBtn" class="underline">Cancel Edit</button>
           </div>
 
-          <div>
+          <div class="w-full overflow-hidden">
             <div class="flex items-center justify-between mb-1">
               <label for="dateTime" class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Date &amp; Time *</label>
               <button type="button" id="setNowBtn" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">Set to Now</button>
             </div>
-            <input type="datetime-local" id="dateTime" required class="w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
+            <input type="datetime-local" id="dateTime" required class="w-full min-w-0 max-w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -294,7 +363,15 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="statusSelect" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Adjustment Status *</label>
+              <select id="statusSelect" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
+                <option value="Confirmed (OK)">Confirmed (OK)</option>
+                <option value="Trial (NG / No Data)">Trial (NG / No Data)</option>
+                <option value="Reverted (Back to Normal)">Reverted (Back to Normal)</option>
+              </select>
+            </div>
             <div>
               <label for="axisDir" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Axis / Dir</label>
               <select id="axisDir" class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
@@ -306,17 +383,18 @@
                 <option value="Up / Down">Up / Down</option>
               </select>
             </div>
-            <div class="sm:col-span-2">
-              <label for="reasonSelect" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Reason *</label>
-              <select id="reasonSelect" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
-                <option value="Dimensional Drift">Dimensional Drift</option>
-                <option value="Quality Defect">Quality Defect</option>
-                <option value="Wear &amp; Tear">Wear &amp; Tear</option>
-                <option value="Preventive Maintenance (PM)">Preventive Maintenance (PM)</option>
-                <option value="Trial / Model Setup">Trial / Model Setup</option>
-                <option value="Other">Other (Specify)</option>
-              </select>
-            </div>
+          </div>
+
+          <div>
+            <label for="reasonSelect" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1">Reason *</label>
+            <select id="reasonSelect" required class="w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500">
+              <option value="Dimensional Drift">Dimensional Drift</option>
+              <option value="Quality Defect">Quality Defect</option>
+              <option value="Wear &amp; Tear">Wear &amp; Tear</option>
+              <option value="Preventive Maintenance (PM)">Preventive Maintenance (PM)</option>
+              <option value="Trial / Model Setup">Trial / Model Setup</option>
+              <option value="Other">Other (Specify)</option>
+            </select>
           </div>
 
           <input type="text" id="customReason" placeholder="Specify adjustment reason..." class="hidden w-full px-3 py-2 rounded-lg border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500" />
@@ -372,12 +450,8 @@
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" id="deletePointBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-2 border-rose-200 dark:border-rose-800">
-              Delete Point
-            </button>
-            <button type="button" id="savePointChangesBtn" class="px-4 py-2 rounded-lg text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">
-              Save Changes
-            </button>
+            <button type="button" id="deletePointBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-2 border-rose-200 dark:border-rose-800">Delete Point</button>
+            <button type="button" id="savePointChangesBtn" class="px-4 py-2 rounded-lg text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white border-2 border-brand-700">Save Changes</button>
           </div>
         </div>
       </div>
@@ -490,8 +564,16 @@
     </div>
   </div>
 
+  <!-- Modal: Lightbox for Mapping Image -->
+  <div id="photoLightbox" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="relative max-w-3xl w-full bg-white dark:bg-slate-900 rounded-xl p-3 border-2 border-slate-700">
+      <button id="closeLightboxBtn" type="button" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-rose-600 text-white font-bold shadow-lg flex items-center justify-center">&times;</button>
+      <img id="lightboxImg" src="" alt="Mapping Full View" class="w-full max-h-[82vh] object-contain rounded-lg" />
+    </div>
+  </div>
+
   <!-- Modal: Confirm Delete -->
-  <div id="deleteModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+  <div id="deleteModal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
     <div class="bevel-card bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl max-w-sm w-full p-5">
       <h3 class="text-base font-bold text-slate-900 dark:text-white">Confirm Deletion</h3>
       <p id="deleteModalMessage" class="mt-2 text-sm text-slate-600 dark:text-slate-300">Are you sure you want to delete this item?</p>
@@ -503,23 +585,24 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-[70] hidden px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold shadow-lg border border-slate-700 dark:border-slate-300"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-[75] hidden px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold shadow-lg border border-slate-700 dark:border-slate-300"></div>
 
   <script>
     (function () {
-      const STORAGE_KEY = 'jig_adj_record_v3';
+      const FIREBASE_DB_URL = 'https://jig-adjustment-default-rtdb.asia-southeast1.firebasedatabase.app/';
+      const STORAGE_KEY = 'jig_adj_record_v4';
       const THEME_KEY = 'jig_adj_record_theme';
 
       function createDefaultParts() {
         return [
-          { id: 'p1', cell: 'Cell A', partNo: 'PART-01', partName: 'Part 1', image: '', points: [] },
-          { id: 'p2', cell: 'Cell A', partNo: 'PART-02', partName: 'Part 2', image: '', points: [] },
-          { id: 'p3', cell: 'Cell B', partNo: 'PART-03', partName: 'Part 3', image: '', points: [] },
-          { id: 'p4', cell: 'Cell B', partNo: 'PART-04', partName: 'Part 4', image: '', points: [] },
-          { id: 'p5', cell: 'Cell C', partNo: 'PART-05', partName: 'Part 5', image: '', points: [] },
-          { id: 'p6', cell: 'Cell C', partNo: 'PART-06', partName: 'Part 6', image: '', points: [] },
-          { id: 'p7', cell: 'Cell C', partNo: 'PART-07', partName: 'Part 7', image: '', points: [] },
-          { id: 'p8', cell: 'Cell C', partNo: 'PART-08', partName: 'Part 8', image: '', points: [] }
+          { id: 'p1', cell: 'Cell A', partNo: 'PART-01', partName: 'Part 1', imageClamped: '', imageEmpty: '', points: [], mappings: [] },
+          { id: 'p2', cell: 'Cell A', partNo: 'PART-02', partName: 'Part 2', imageClamped: '', imageEmpty: '', points: [], mappings: [] },
+          { id: 'p3', cell: 'Cell B', partNo: 'PART-03', partName: 'Part 3', imageClamped: '', imageEmpty: '', points: [], mappings: [] },
+          { id: 'p4', cell: 'Cell B', partNo: 'PART-04', partName: 'Part 4', imageClamped: '', imageEmpty: '', points: [], mappings: [] },
+          { id: 'p5', cell: 'Cell C', partNo: 'PART-05', partName: 'Part 5', imageClamped: '', imageEmpty: '', points: [], mappings: [] },
+          { id: 'p6', cell: 'Cell C', partNo: 'PART-06', partName: 'Part 6', imageClamped: '', imageEmpty: '', points: [], mappings: [] },
+          { id: 'p7', cell: 'Cell C', partNo: 'PART-07', partName: 'Part 7', imageClamped: '', imageEmpty: '', points: [], mappings: [] },
+          { id: 'p8', cell: 'Cell C', partNo: 'PART-08', partName: 'Part 8', imageClamped: '', imageEmpty: '', points: [], mappings: [] }
         ];
       }
 
@@ -536,8 +619,11 @@
         logs: []
       };
 
+      let dbRef = null;
+      let isFirebaseReady = false;
       let activeCellFilter = 'ALL';
       let activePartId = 'p1';
+      let activePhotoView = 'clamped'; // 'clamped' | 'empty'
       let activePinLayer = 'ALL';
       let activeCardCategory = 'LOC';
       let isPinMode = false;
@@ -552,8 +638,17 @@
       let toastTimer = null;
 
       // DOM Refs
+      const headerModelBadge = document.getElementById('headerModelBadge');
+      const syncStatusBadge = document.getElementById('syncStatusBadge');
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const settingsModal = document.getElementById('settingsModal');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
       const modelSelect = document.getElementById('modelSelect');
       const addModelBtn = document.getElementById('addModelBtn');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const themeModeLabel = document.getElementById('themeModeLabel');
+      const exportExcelBtn = document.getElementById('exportExcelBtn');
+
       const cellTabs = document.getElementById('cellTabs');
       const manageCellsBtn = document.getElementById('manageCellsBtn');
       const addPartBtn = document.getElementById('addPartBtn');
@@ -565,10 +660,13 @@
       const uploadPhotoBtn = document.getElementById('uploadPhotoBtn');
       const jigImageInput = document.getElementById('jigImageInput');
       const togglePinModeBtn = document.getElementById('togglePinModeBtn');
+      const viewClampedBtn = document.getElementById('viewClampedBtn');
+      const viewEmptyBtn = document.getElementById('viewEmptyBtn');
       const pinLayerTabs = document.getElementById('pinLayerTabs');
       const pinModeBanner = document.getElementById('pinModeBanner');
       const exitPinModeBtn = document.getElementById('exitPinModeBtn');
       const noImagePlaceholder = document.getElementById('noImagePlaceholder');
+      const noImageTitle = document.getElementById('noImageTitle');
       const imageWrapper = document.getElementById('imageWrapper');
       const jigPhotoImg = document.getElementById('jigPhotoImg');
       const pinsLayer = document.getElementById('pinsLayer');
@@ -576,20 +674,18 @@
       const cardCategoryTabs = document.getElementById('cardCategoryTabs');
       const addCardBtn = document.getElementById('addCardBtn');
       const pictureCardsGrid = document.getElementById('pictureCardsGrid');
+      const mappingInput = document.getElementById('mappingInput');
+      const uploadMappingBtn = document.getElementById('uploadMappingBtn');
+      const mappingList = document.getElementById('mappingList');
 
       const filterAllPartsBtn = document.getElementById('filterAllPartsBtn');
       const filterThisPartBtn = document.getElementById('filterThisPartBtn');
       const searchInput = document.getElementById('searchInput');
       const logTableBody = document.getElementById('logTableBody');
       const emptyState = document.getElementById('emptyState');
-
-      const exportExcelBtn = document.getElementById('exportExcelBtn');
-      const themeToggleBtn = document.getElementById('themeToggleBtn');
-      const sunIcon = document.getElementById('sunIcon');
-      const moonIcon = document.getElementById('moonIcon');
       const toastEl = document.getElementById('toast');
 
-      // Point Action Modal Refs
+      // Modals
       const pointActionModal = document.getElementById('pointActionModal');
       const closePointActionBtn = document.getElementById('closePointActionBtn');
       const paCodeBadge = document.getElementById('paCodeBadge');
@@ -612,6 +708,7 @@
       const beforeValueInput = document.getElementById('beforeValue');
       const afterValueInput = document.getElementById('afterValue');
       const liveDiffDisplay = document.getElementById('liveDiffDisplay');
+      const statusSelect = document.getElementById('statusSelect');
       const axisDirSelect = document.getElementById('axisDir');
       const reasonSelect = document.getElementById('reasonSelect');
       const customReasonInput = document.getElementById('customReason');
@@ -628,7 +725,6 @@
       const deletePointBtn = document.getElementById('deletePointBtn');
       const savePointChangesBtn = document.getElementById('savePointChangesBtn');
 
-      // Add Point Modal Refs
       const addPointModal = document.getElementById('addPointModal');
       const addPointModalTitle = document.getElementById('addPointModalTitle');
       const newPointLabel = document.getElementById('newPointLabel');
@@ -640,7 +736,6 @@
       const cancelAddPointBtn = document.getElementById('cancelAddPointBtn');
       const saveAddPointBtn = document.getElementById('saveAddPointBtn');
 
-      // Cell / Part / Model / Delete Modal Refs
       const cellModal = document.getElementById('cellModal');
       const closeCellModalBtn = document.getElementById('closeCellModalBtn');
       const doneCellModalBtn = document.getElementById('doneCellModalBtn');
@@ -661,16 +756,140 @@
       const cancelModelModalBtn = document.getElementById('cancelModelModalBtn');
       const saveModelModalBtn = document.getElementById('saveModelModalBtn');
 
+      const photoLightbox = document.getElementById('photoLightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+
       const deleteModal = document.getElementById('deleteModal');
       const deleteModalMessage = document.getElementById('deleteModalMessage');
       const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
       const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 
+      const ALL_MODALS = [settingsModal, pointActionModal, addPointModal, cellModal, partModal, modelModal, photoLightbox, deleteModal];
+
+      // Background Scroll Lock Helpers
+      function syncBodyScrollLock() {
+        const anyOpen = ALL_MODALS.some(m => !m.classList.contains('hidden'));
+        document.body.classList.toggle('modal-open', anyOpen);
+      }
+
+      function openModal(el) {
+        el.classList.remove('hidden');
+        syncBodyScrollLock();
+      }
+
+      function closeModal(el) {
+        el.classList.add('hidden');
+        syncBodyScrollLock();
+      }
+
+      // Firebase Sync Setup
+      function updateSyncBadge(status) {
+        if (status === 'live') {
+          syncStatusBadge.className = 'inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400';
+          syncStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Live Sync';
+        } else if (status === 'saving') {
+          syncStatusBadge.className = 'inline-flex items-center gap-1 text-brand-600 dark:text-brand-400';
+          syncStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>Saving...';
+        } else {
+          syncStatusBadge.className = 'inline-flex items-center gap-1 text-slate-400';
+          syncStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span>Offline';
+        }
+      }
+
+      function initFirebase() {
+        try {
+          if (typeof firebase === 'undefined') {
+            updateSyncBadge('offline');
+            return;
+          }
+          if (!firebase.apps.length) {
+            firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+          }
+          const db = firebase.database();
+          dbRef = db.ref('jig_adjustment_record_v4');
+
+          db.ref('.info/connected').on('value', (snap) => {
+            updateSyncBadge(snap.val() ? 'live' : 'offline');
+          });
+
+          dbRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data && Array.isArray(data.models) && data.models.length > 0) {
+              state = normalizeState(data);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              const model = getActiveModel();
+              if (!model.parts.some(p => p.id === activePartId)) {
+                activePartId = model.parts[0]?.id || null;
+              }
+              renderAll();
+            } else if (!isFirebaseReady) {
+              // Seed initial state to Firebase if empty
+              dbRef.set(state).catch(() => {});
+            }
+            isFirebaseReady = true;
+          });
+        } catch (err) {
+          updateSyncBadge('offline');
+        }
+      }
+
+      function normalizeState(raw) {
+        const models = (raw.models || []).map(m => ({
+          id: m.id,
+          name: m.name || 'Model',
+          cells: Array.isArray(m.cells) && m.cells.length ? m.cells : ['Cell A', 'Cell B', 'Cell C'],
+          parts: (m.parts || []).map(p => ({
+            id: p.id,
+            cell: p.cell || 'Cell A',
+            partNo: p.partNo || 'PART',
+            partName: p.partName || 'Part',
+            imageClamped: p.imageClamped || '',
+            imageEmpty: p.imageEmpty || '',
+            points: Array.isArray(p.points) ? p.points : [],
+            mappings: Array.isArray(p.mappings) ? p.mappings : []
+          }))
+        }));
+        return {
+          activeModelId: raw.activeModelId || models[0]?.id || 'm_default',
+          models,
+          logs: Array.isArray(raw.logs) ? raw.logs : []
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+
+        if (dbRef) {
+          updateSyncBadge('saving');
+          dbRef.set(state)
+            .then(() => updateSyncBadge('live'))
+            .catch(() => {
+              updateSyncBadge('offline');
+              showToast('Saved locally (offline).');
+            });
+        }
+      }
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.models) && parsed.models.length > 0) {
+              state = normalizeState(parsed);
+            }
+          }
+        } catch (e) {}
+        const model = getActiveModel();
+        if (model && model.parts.length > 0) activePartId = model.parts[0].id;
+      }
+
       // Helpers
       function getActiveModel() {
-        const m = state.models.find(x => x.id === state.activeModelId) || state.models[0];
-        if (!Array.isArray(m.cells) || m.cells.length === 0) m.cells = ['Cell A', 'Cell B', 'Cell C'];
-        return m;
+        return state.models.find(x => x.id === state.activeModelId) || state.models[0];
       }
 
       function getActivePart() {
@@ -702,7 +921,7 @@
         toastEl.textContent = msg;
         toastEl.classList.remove('hidden');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2500);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
       }
 
       function compressImageFile(file, maxDim, quality, cb) {
@@ -725,10 +944,17 @@
         reader.readAsDataURL(file);
       }
 
+      // Datum = Red, LOC = Blue, Clamper = Green
       function getTypeColorClasses(type) {
         if (type === 'Clamper') return 'bg-emerald-600 text-white border-emerald-200';
-        if (type === 'Datum Pin') return 'bg-amber-500 text-slate-950 border-amber-100';
+        if (type === 'Datum Pin') return 'bg-red-600 text-white border-red-200';
         return 'bg-blue-600 text-white border-blue-200';
+      }
+
+      function getStatusBadgeClasses(status) {
+        if (status === 'Trial (NG / No Data)') return 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+        if (status === 'Reverted (Back to Normal)') return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600';
+        return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
       }
 
       function getNextPointDefaults(part, type) {
@@ -741,34 +967,11 @@
         };
       }
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          showToast('Storage full! Try using fewer or smaller photos.');
-        }
-      }
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.models) && parsed.models.length > 0) {
-              state = parsed;
-            }
-          }
-        } catch (e) {}
-        const model = getActiveModel();
-        if (model && model.parts.length > 0) activePartId = model.parts[0].id;
-      }
-
       // Theme
       function applyTheme(isDark) {
         document.documentElement.classList.toggle('dark', isDark);
         document.documentElement.classList.toggle('light', !isDark);
-        sunIcon.classList.toggle('hidden', !isDark);
-        moonIcon.classList.toggle('hidden', isDark);
+        themeModeLabel.textContent = isDark ? 'Dark Mode' : 'Light Mode';
         localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
       }
 
@@ -780,14 +983,20 @@
 
       themeToggleBtn.addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
 
-      // Render Model Select
+      // Settings Modal
+      openSettingsBtn.addEventListener('click', () => openModal(settingsModal));
+      closeSettingsBtn.addEventListener('click', () => closeModal(settingsModal));
+
+      // Render Model Select & Header Badge
       function renderModelSelect() {
+        const active = getActiveModel();
+        headerModelBadge.textContent = active ? active.name : 'Model';
         modelSelect.innerHTML = state.models.map(m =>
           `<option value="${escapeHtml(m.id)}" ${m.id === state.activeModelId ? 'selected' : ''}>${escapeHtml(m.name)} (${m.parts.length} Parts)</option>`
         ).join('');
       }
 
-      // Render Cell Tabs & Part Cards (with inline Edit & Delete)
+      // Render Cell Tabs & Part Cards
       function renderNavigation() {
         const model = getActiveModel();
         const cells = model.cells;
@@ -831,7 +1040,7 @@
               <div>
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 truncate">${escapeHtml(p.cell)}</span>
-                  <div class="flex items-center gap-1 shrink-0">
+                  <div class="flex items-center gap-0.5 shrink-0">
                     <button type="button" data-edit-part="${escapeHtml(p.id)}" title="Edit Part" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300">
                       <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
                     </button>
@@ -849,7 +1058,7 @@
         }).join('');
       }
 
-      // Render Overview Photo & Compact Pins
+      // Render Dual Overview Photo & Compact Pins
       function renderOverviewPhoto() {
         const part = getActivePart();
         if (!part) return;
@@ -857,6 +1066,12 @@
         activeCellBadge.textContent = part.cell;
         activePartHeading.textContent = part.partNo;
         activePartSubheading.textContent = part.partName;
+
+        // Dual View Toggle UI
+        const activeViewCls = 'py-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+        const idleViewCls = 'py-1.5 rounded-md text-slate-500 dark:text-slate-400';
+        viewClampedBtn.className = activePhotoView === 'clamped' ? activeViewCls : idleViewCls;
+        viewEmptyBtn.className = activePhotoView === 'empty' ? activeViewCls : idleViewCls;
 
         // Layer tab styling
         pinLayerTabs.querySelectorAll('button[data-layer]').forEach(btn => {
@@ -866,19 +1081,22 @@
             : 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
         });
 
-        if (part.image) {
+        const imgSrc = activePhotoView === 'clamped' ? part.imageClamped : part.imageEmpty;
+        if (imgSrc) {
           noImagePlaceholder.classList.add('hidden');
           imageWrapper.classList.remove('hidden');
-          jigPhotoImg.src = part.image;
+          jigPhotoImg.src = imgSrc;
         } else {
           noImagePlaceholder.classList.remove('hidden');
+          noImageTitle.textContent = activePhotoView === 'clamped' ? 'No Clamped (With Part) Photo' : 'No Empty (Jig Only) Photo';
           imageWrapper.classList.add('hidden');
           jigPhotoImg.src = '';
         }
 
-        const pins = (part.points || []).filter(pt =>
-          pt.x != null && pt.y != null && (activePinLayer === 'ALL' || pt.type === activePinLayer)
-        );
+        const pins = (part.points || []).filter(pt => {
+          const ptView = pt.view || 'clamped';
+          return pt.x != null && pt.y != null && ptView === activePhotoView && (activePinLayer === 'ALL' || pt.type === activePinLayer);
+        });
 
         pinsLayer.innerHTML = pins.map(pt => `
           <button
@@ -895,7 +1113,7 @@
         imageWrapper.style.cursor = isPinMode ? 'crosshair' : 'default';
       }
 
-      // Render Right Panel Picture Cards
+      // Render Right Panel Picture Cards (Shows Current: X.XX mm)
       function renderPictureCards() {
         const part = getActivePart();
         if (!part) return;
@@ -919,7 +1137,7 @@
 
         if (filteredPoints.length === 0) {
           pictureCardsGrid.innerHTML = `
-            <div class="col-span-full py-10 text-center border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+            <div class="col-span-full py-8 text-center border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
               <p class="text-xs font-bold text-slate-500 dark:text-slate-400">No ${escapeHtml(activeCardCategory)} cards yet</p>
               <p class="text-[11px] text-slate-400 mt-1">Click "+ Add Card" or pin on the jig photo.</p>
             </div>
@@ -930,8 +1148,9 @@
         pictureCardsGrid.innerHTML = filteredPoints.map(pt => {
           const ptLogs = state.logs
             .filter(l => l.partId === part.id && l.pointId === pt.id)
-            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime) || (b.createdAt || 0) - (a.createdAt || 0));
           const lastLog = ptLogs[0];
+          const currentVal = lastLog ? lastLog.afterValue : '3.00';
           const badgeCls = getTypeColorClasses(pt.type);
 
           return `
@@ -947,13 +1166,35 @@
               </div>
               <div class="p-2.5 flex-1 flex flex-col justify-between">
                 <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(pt.label)}</div>
-                <div class="mt-1 text-[11px] font-mono ${lastLog ? 'text-brand-600 dark:text-brand-400 font-bold' : 'text-slate-400'}">
-                  ${lastLog ? `Last: ${escapeHtml(lastLog.afterValue)} mm` : 'Nominal: 3.00 mm'}
+                <div class="mt-1 text-[11px] font-mono font-bold text-brand-600 dark:text-brand-400">
+                  Current: ${escapeHtml(currentVal)} mm
                 </div>
               </div>
             </button>
           `;
         }).join('');
+      }
+
+      // Render Mapping After Adjustment Attachments
+      function renderMappings() {
+        const part = getActivePart();
+        if (!part) return;
+        const maps = part.mappings || [];
+        if (maps.length === 0) {
+          mappingList.innerHTML = `<div class="col-span-full py-5 text-center text-xs text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl">No mapping attached for this part yet.</div>`;
+          return;
+        }
+        mappingList.innerHTML = maps.map(m => `
+          <div class="relative group rounded-lg border-2 border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-800">
+            <button type="button" data-view-mapping="${escapeHtml(m.id)}" class="block w-full text-left">
+              <img src="${m.photo}" alt="Mapping" class="w-full h-24 object-cover" />
+              <div class="px-2 py-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">${escapeHtml(formatDisplayDateTime(m.dateTime))}</div>
+            </button>
+            <button type="button" data-del-mapping="${escapeHtml(m.id)}" title="Delete Mapping" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shadow">
+              &times;
+            </button>
+          </div>
+        `).join('');
       }
 
       // Render History Table
@@ -972,7 +1213,7 @@
         const q = searchInput.value.trim().toLowerCase();
         if (q) {
           list = list.filter(l =>
-            [l.cell, l.partNo, l.partName, l.pointName, l.pointType, l.reason, l.operatorName]
+            [l.cell, l.partNo, l.partName, l.pointName, l.pointType, l.status, l.reason, l.operatorName]
               .some(v => String(v || '').toLowerCase().includes(q))
           );
         }
@@ -994,6 +1235,8 @@
               ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800'
               : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
 
+          const statusText = item.status || 'Confirmed (OK)';
+
           return `
             <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
               <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 dark:text-slate-300">${escapeHtml(formatDisplayDateTime(item.dateTime))}</td>
@@ -1014,6 +1257,9 @@
               <td class="py-3 px-4 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded font-mono text-xs font-bold border ${diffCls}">${escapeHtml(item.diff)} mm</span>
               </td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${getStatusBadgeClasses(statusText)}">${escapeHtml(statusText)}</span>
+              </td>
               <td class="py-3 px-4 text-xs text-slate-700 dark:text-slate-300">${escapeHtml(item.reason)}</td>
               <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(item.operatorName)}</td>
               <td class="py-3 px-4 whitespace-nowrap text-right">
@@ -1032,6 +1278,7 @@
         renderNavigation();
         renderOverviewPhoto();
         renderPictureCards();
+        renderMappings();
         renderHistory();
       }
 
@@ -1056,6 +1303,59 @@
       beforeValueInput.addEventListener('input', updateLiveDiff);
       afterValueInput.addEventListener('input', updateLiveDiff);
 
+      // Dual View Toggle Events
+      viewClampedBtn.addEventListener('click', () => { activePhotoView = 'clamped'; isPinMode = false; updatePinModeUI(); renderOverviewPhoto(); });
+      viewEmptyBtn.addEventListener('click', () => { activePhotoView = 'empty'; isPinMode = false; updatePinModeUI(); renderOverviewPhoto(); });
+
+      // Mapping Attachment Events
+      uploadMappingBtn.addEventListener('click', () => mappingInput.click());
+      mappingInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 1000, 0.72, dataUrl => {
+          const part = getActivePart();
+          if (!part.mappings) part.mappings = [];
+          part.mappings.unshift({
+            id: 'map_' + Date.now(),
+            dateTime: getLocalDateTimeString(),
+            photo: dataUrl
+          });
+          saveState();
+          renderMappings();
+          showToast('Mapping uploaded.');
+        });
+        mappingInput.value = '';
+      });
+
+      mappingList.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('button[data-del-mapping]');
+        if (delBtn) {
+          const mapId = delBtn.dataset.delMapping;
+          deleteModalMessage.textContent = 'Delete this mapping attachment?';
+          pendingDeleteAction = () => {
+            const part = getActivePart();
+            part.mappings = (part.mappings || []).filter(m => m.id !== mapId);
+            saveState();
+            renderMappings();
+            showToast('Mapping deleted.');
+          };
+          openModal(deleteModal);
+          return;
+        }
+        const viewBtn = e.target.closest('button[data-view-mapping]');
+        if (viewBtn) {
+          const part = getActivePart();
+          const map = (part.mappings || []).find(m => m.id === viewBtn.dataset.viewMapping);
+          if (map) {
+            lightboxImg.src = map.photo;
+            openModal(photoLightbox);
+          }
+        }
+      });
+
+      closeLightboxBtn.addEventListener('click', () => closeModal(photoLightbox));
+      photoLightbox.addEventListener('click', (e) => { if (e.target === photoLightbox) closeModal(photoLightbox); });
+
       // Point Action Modal
       function switchPointActionTab(tab) {
         const activeCls = 'py-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
@@ -1079,6 +1379,7 @@
         editingLogBanner.classList.add('hidden');
         dateTimeInput.value = getLocalDateTimeString();
         nominalValueInput.value = '3.00';
+        statusSelect.value = 'Confirmed (OK)';
         customReasonInput.classList.add('hidden');
         customReasonInput.required = false;
         saveShimBtn.textContent = 'Save Shim Log';
@@ -1096,7 +1397,6 @@
         paTitle.textContent = pt.label;
         paSubtitle.textContent = `${pt.type} • ${part.partNo} (${part.cell})`;
 
-        // Fill Edit Point tab
         editPointLabel.value = pt.label;
         editPointCode.value = pt.code;
         editPointType.value = pt.type;
@@ -1108,19 +1408,16 @@
         if (editLogId) {
           loadLogIntoModalForm(editLogId);
         } else {
-          // Pre-fill Before with last recorded After value if available
           const lastLog = state.logs
             .filter(l => l.partId === part.id && l.pointId === pt.id)
-            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime))[0];
-          if (lastLog) {
-            beforeValueInput.value = lastLog.afterValue;
-            updateLiveDiff();
-          }
+            .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime) || (b.createdAt || 0) - (a.createdAt || 0))[0];
+          beforeValueInput.value = lastLog ? lastLog.afterValue : '3.00';
+          updateLiveDiff();
         }
 
         renderPointHistoryList();
         switchPointActionTab(defaultTab);
-        pointActionModal.classList.remove('hidden');
+        openModal(pointActionModal);
       }
 
       function loadLogIntoModalForm(logId) {
@@ -1132,6 +1429,7 @@
         nominalValueInput.value = item.nominalValue ?? '3.00';
         beforeValueInput.value = item.beforeValue;
         afterValueInput.value = item.afterValue;
+        statusSelect.value = item.status || 'Confirmed (OK)';
         axisDirSelect.value = item.axisDir || '-';
         operatorNameInput.value = item.operatorName;
 
@@ -1155,7 +1453,7 @@
         const part = getActivePart();
         const ptLogs = state.logs
           .filter(l => l.partId === part.id && l.pointId === activeModalPointId)
-          .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+          .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime) || (b.createdAt || 0) - (a.createdAt || 0));
 
         if (ptLogs.length === 0) {
           paHistoryList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No adjustment history for this point yet.</p>`;
@@ -1165,10 +1463,11 @@
         paHistoryList.innerHTML = ptLogs.map(l => `
           <div class="p-3 rounded-lg border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="text-xs font-bold text-slate-900 dark:text-white font-mono">
-                ${escapeHtml(l.beforeValue)} &rarr; ${escapeHtml(l.afterValue)} mm <span class="text-brand-600 dark:text-brand-400">(${escapeHtml(l.diff)} mm)</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-900 dark:text-white font-mono">${escapeHtml(l.beforeValue)} &rarr; ${escapeHtml(l.afterValue)} mm (${escapeHtml(l.diff)} mm)</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${getStatusBadgeClasses(l.status || 'Confirmed (OK)')}">${escapeHtml(l.status || 'Confirmed (OK)')}</span>
               </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 ${escapeHtml(formatDisplayDateTime(l.dateTime))} • ${escapeHtml(l.reason)} • ${escapeHtml(l.operatorName)}
               </div>
             </div>
@@ -1180,7 +1479,7 @@
         `).join('');
       }
 
-      closePointActionBtn.addEventListener('click', () => pointActionModal.classList.add('hidden'));
+      closePointActionBtn.addEventListener('click', () => closeModal(pointActionModal));
       cancelEditLogBtn.addEventListener('click', resetShimForm);
       setNowBtn.addEventListener('click', () => { dateTimeInput.value = getLocalDateTimeString(); });
       reasonSelect.addEventListener('change', () => {
@@ -1210,6 +1509,7 @@
           beforeValue: beforeVal.toFixed(2),
           afterValue: afterVal.toFixed(2),
           diff: diffStr,
+          status: statusSelect.value,
           axisDir: axisDirSelect.value,
           reason: reasonVal,
           operatorName: operatorNameInput.value.trim()
@@ -1243,10 +1543,9 @@
         saveState();
         renderPictureCards();
         renderHistory();
-        pointActionModal.classList.add('hidden');
+        closeModal(pointActionModal);
       });
 
-      // Point History Edit/Delete inside Modal
       paHistoryList.addEventListener('click', (e) => {
         const editBtn = e.target.closest('button[data-pa-edit-log]');
         if (editBtn) { loadLogIntoModalForm(editBtn.dataset.paEditLog); return; }
@@ -1262,11 +1561,11 @@
             renderHistory();
             showToast('Record deleted.');
           };
-          deleteModal.classList.remove('hidden');
+          openModal(deleteModal);
         }
       });
 
-      // Edit Point / Photo inside Modal
+      // Edit Point / Photo
       function updateEditPointPhotoUI() {
         if (editPointPhotoData) {
           editPointPhotoPreview.src = editPointPhotoData;
@@ -1304,14 +1603,11 @@
         pt.photo = editPointPhotoData;
 
         state.logs.forEach(l => {
-          if (l.pointId === pt.id) {
-            l.pointName = pt.label;
-            l.pointType = pt.type;
-          }
+          if (l.pointId === pt.id) { l.pointName = pt.label; l.pointType = pt.type; }
         });
 
         saveState();
-        pointActionModal.classList.add('hidden');
+        closeModal(pointActionModal);
         renderAll();
         showToast('Point updated.');
       });
@@ -1322,14 +1618,14 @@
           const part = getActivePart();
           part.points = (part.points || []).filter(p => p.id !== activeModalPointId);
           saveState();
-          pointActionModal.classList.add('hidden');
+          closeModal(pointActionModal);
           renderAll();
           showToast('Point deleted.');
         };
-        deleteModal.classList.remove('hidden');
+        openModal(deleteModal);
       });
 
-      // Open Add Point Modal (either from "+ Add Card" or tapping Overview Photo)
+      // Add New Point Modal
       function openAddPointModal(coords = null) {
         const part = getActivePart();
         pendingPinCoords = coords;
@@ -1339,8 +1635,8 @@
         const def = getNextPointDefaults(part, activeCardCategory);
         newPointLabel.value = def.label;
         newPointCode.value = def.code;
-        addPointModalTitle.textContent = coords ? 'Add Pin & Picture Card' : 'Add Picture Card';
-        addPointModal.classList.remove('hidden');
+        addPointModalTitle.textContent = coords ? `Add Pin (${activePhotoView === 'clamped' ? 'Clamped' : 'Empty'} View)` : 'Add Picture Card';
+        openModal(addPointModal);
         newPointLabel.focus();
       }
 
@@ -1364,7 +1660,7 @@
       });
 
       addCardBtn.addEventListener('click', () => openAddPointModal(null));
-      cancelAddPointBtn.addEventListener('click', () => { pendingPinCoords = null; addPointModal.classList.add('hidden'); });
+      cancelAddPointBtn.addEventListener('click', () => { pendingPinCoords = null; closeModal(addPointModal); });
 
       saveAddPointBtn.addEventListener('click', () => {
         const label = newPointLabel.value.trim();
@@ -1378,6 +1674,7 @@
           code,
           type: newPointType.value,
           photo: newPointPhotoData,
+          view: activePhotoView,
           x: pendingPinCoords ? pendingPinCoords.x : null,
           y: pendingPinCoords ? pendingPinCoords.y : null
         };
@@ -1385,7 +1682,7 @@
         activeCardCategory = newPt.type;
         saveState();
         pendingPinCoords = null;
-        addPointModal.classList.add('hidden');
+        closeModal(addPointModal);
         renderAll();
         showToast(`"${label}" added.`);
       });
@@ -1397,7 +1694,8 @@
         if (!file) return;
         compressImageFile(file, 960, 0.72, dataUrl => {
           const part = getActivePart();
-          part.image = dataUrl;
+          if (activePhotoView === 'clamped') part.imageClamped = dataUrl;
+          else part.imageEmpty = dataUrl;
           saveState();
           renderOverviewPhoto();
           showToast('Jig photo uploaded.');
@@ -1416,7 +1714,8 @@
 
       togglePinModeBtn.addEventListener('click', () => {
         const part = getActivePart();
-        if (!part.image) { showToast('Upload a jig photo first.'); return; }
+        const imgSrc = activePhotoView === 'clamped' ? part.imageClamped : part.imageEmpty;
+        if (!imgSrc) { showToast('Upload a photo for this view first.'); return; }
         isPinMode = !isPinMode;
         updatePinModeUI();
       });
@@ -1458,7 +1757,7 @@
         openPointActionModal(card.dataset.openPoint);
       });
 
-      // Navigation Events (Model, Cell, Part)
+      // Navigation Events
       modelSelect.addEventListener('change', () => {
         state.activeModelId = modelSelect.value;
         activeCellFilter = 'ALL';
@@ -1477,11 +1776,7 @@
 
       partGrid.addEventListener('click', (e) => {
         const editBtn = e.target.closest('button[data-edit-part]');
-        if (editBtn) {
-          e.stopPropagation();
-          openPartModal('edit', editBtn.dataset.editPart);
-          return;
-        }
+        if (editBtn) { e.stopPropagation(); openPartModal('edit', editBtn.dataset.editPart); return; }
         const delBtn = e.target.closest('button[data-delete-part]');
         if (delBtn) {
           e.stopPropagation();
@@ -1496,7 +1791,7 @@
             renderAll();
             showToast('Part deleted.');
           };
-          deleteModal.classList.remove('hidden');
+          openModal(deleteModal);
           return;
         }
         const card = e.target.closest('div[data-select-part]');
@@ -1508,7 +1803,7 @@
         }
       });
 
-      // Part Modal (Add / Edit)
+      // Part Modal
       function openPartModal(mode, partId = null) {
         const model = getActiveModel();
         partModalMode = mode;
@@ -1528,12 +1823,12 @@
           modalPartName.value = '';
           modalPartCell.value = activeCellFilter !== 'ALL' ? activeCellFilter : model.cells[0];
         }
-        partModal.classList.remove('hidden');
+        openModal(partModal);
         modalPartNo.focus();
       }
 
       addPartBtn.addEventListener('click', () => openPartModal('add'));
-      cancelPartModalBtn.addEventListener('click', () => partModal.classList.add('hidden'));
+      cancelPartModalBtn.addEventListener('click', () => closeModal(partModal));
 
       savePartModalBtn.addEventListener('click', () => {
         const partNo = modalPartNo.value.trim();
@@ -1545,22 +1840,20 @@
         if (partModalMode === 'edit') {
           const p = model.parts.find(x => x.id === editingPartId);
           if (p) {
-            p.partNo = partNo;
-            p.partName = partName;
-            p.cell = cell;
+            p.partNo = partNo; p.partName = partName; p.cell = cell;
             state.logs.forEach(l => {
               if (l.partId === p.id) { l.partNo = partNo; l.partName = partName; l.cell = cell; }
             });
           }
           showToast('Part updated.');
         } else {
-          const newP = { id: 'p_' + Date.now(), cell, partNo, partName, image: '', points: [] };
+          const newP = { id: 'p_' + Date.now(), cell, partNo, partName, imageClamped: '', imageEmpty: '', points: [], mappings: [] };
           model.parts.push(newP);
           activePartId = newP.id;
           showToast('New part added.');
         }
         saveState();
-        partModal.classList.add('hidden');
+        closeModal(partModal);
         renderAll();
       });
 
@@ -1580,9 +1873,9 @@
         }).join('');
       }
 
-      manageCellsBtn.addEventListener('click', () => { newCellNameInput.value = ''; renderCellManagerList(); cellModal.classList.remove('hidden'); });
-      closeCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
-      doneCellModalBtn.addEventListener('click', () => cellModal.classList.add('hidden'));
+      manageCellsBtn.addEventListener('click', () => { newCellNameInput.value = ''; renderCellManagerList(); openModal(cellModal); });
+      closeCellModalBtn.addEventListener('click', () => closeModal(cellModal));
+      doneCellModalBtn.addEventListener('click', () => closeModal(cellModal));
 
       addNewCellBtn.addEventListener('click', () => {
         const name = newCellNameInput.value.trim();
@@ -1633,13 +1926,13 @@
             renderAll();
             showToast(`Cell "${cellName}" deleted.`);
           };
-          deleteModal.classList.remove('hidden');
+          openModal(deleteModal);
         }
       });
 
       // Add Model Modal
-      addModelBtn.addEventListener('click', () => { newModelName.value = ''; modelModal.classList.remove('hidden'); newModelName.focus(); });
-      cancelModelModalBtn.addEventListener('click', () => modelModal.classList.add('hidden'));
+      addModelBtn.addEventListener('click', () => { newModelName.value = ''; openModal(modelModal); newModelName.focus(); });
+      cancelModelModalBtn.addEventListener('click', () => closeModal(modelModal));
       saveModelModalBtn.addEventListener('click', () => {
         const name = newModelName.value.trim();
         if (!name) return;
@@ -1649,7 +1942,8 @@
         activeCellFilter = 'ALL';
         activePartId = newModel.parts[0].id;
         saveState();
-        modelModal.classList.add('hidden');
+        closeModal(modelModal);
+        closeModal(settingsModal);
         renderAll();
         showToast(`Model "${name}" created.`);
       });
@@ -1692,16 +1986,16 @@
             renderHistory();
             showToast('Record deleted.');
           };
-          deleteModal.classList.remove('hidden');
+          openModal(deleteModal);
         }
       });
 
       // Delete Confirmation Modal
-      cancelDeleteBtn.addEventListener('click', () => { pendingDeleteAction = null; deleteModal.classList.add('hidden'); });
+      cancelDeleteBtn.addEventListener('click', () => { pendingDeleteAction = null; closeModal(deleteModal); });
       confirmDeleteBtn.addEventListener('click', () => {
         if (pendingDeleteAction) pendingDeleteAction();
         pendingDeleteAction = null;
-        deleteModal.classList.add('hidden');
+        closeModal(deleteModal);
       });
 
       // Export to Excel
@@ -1727,6 +2021,7 @@
           'Before (mm)': Number(l.beforeValue),
           'After (mm)': Number(l.afterValue),
           'Diff (mm)': Number(l.diff),
+          'Status': l.status || 'Confirmed (OK)',
           'Reason': l.reason,
           'Operator / Engineer': l.operatorName
         }));
@@ -1740,12 +2035,13 @@
             { wch: 5 }, { wch: 19 }, { wch: 14 }, { wch: 10 },
             { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 12 },
             { wch: 11 }, { wch: 13 }, { wch: 13 }, { wch: 13 },
-            { wch: 12 }, { wch: 24 }, { wch: 20 }
+            { wch: 12 }, { wch: 24 }, { wch: 24 }, { wch: 20 }
           ];
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, 'Jig Adjustments');
           XLSX.writeFile(wb, `Jig_Adjustment_Record_${safeModel}_${dateStamp}.xlsx`);
           showToast('Exported to Excel (.xlsx).');
+          closeModal(settingsModal);
           return;
         }
 
@@ -1762,12 +2058,14 @@
         a.click();
         URL.revokeObjectURL(url);
         showToast('Exported to CSV.');
+        closeModal(settingsModal);
       });
 
       // Init
       initTheme();
-      loadState();
+      loadLocalState();
       renderAll();
+      initFirebase();
     })();
   </script>
 </body>
